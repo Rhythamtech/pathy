@@ -1,8 +1,6 @@
 from datetime import datetime
 import asyncio
 import logging
-import re
-from urllib.parse import urlparse
 
 from agents.base import build_agent, response_content
 from tools.search import read_page, web_search
@@ -13,40 +11,42 @@ from utils.models import (
     CourseURLList,
     Creator,
     UserRequirement,
+    PageSummary,
 )
 from utils.settings import settings
 
-_URL_RE = re.compile(r"https?://[^\s,)]+")
-_SKIP_HOSTS = {
-    "youtube.com", "www.youtube.com", "youtu.be",
-    "twitter.com", "x.com", "instagram.com", "linkedin.com",
-    "facebook.com", "tiktok.com", "reddit.com",
-}
+
+async def _summarize_page(url: str, text: str) -> str:
+    agent = build_agent(
+        name="Page Summarizer",
+        output_schema=PageSummary,
+        instructions=[
+            "Determine if this page contains a course/bootcamp/cohort.",
+            "If it does, extract the title, instructor, price, dates, and syllabus topics.",
+            "If it does not, set is_course to False.",
+        ]
+    )
+    prompt = f"URL: {url}\n\nContent:\n{text[:15000]}"
+    try:
+        summary = await response_content(agent, prompt)
+        if isinstance(summary, PageSummary):
+            if not summary.is_course:
+                return ""
+            return f"Official URL: {url}\nCourse Summary:\n{summary.model_dump_json(indent=2)}"
+    except Exception as e:
+        logging.warning("Summarization failed for %s: %s", url, e)
+    return ""
 
 
-def _course_urls(text: str) -> list[str]:
-    seen: set[str] = set()
-    out: list[str] = []
-    for m in _URL_RE.finditer(text):
-        url = m.group(0).rstrip(".,;:!?")
-        host = urlparse(url).netloc
-        if host and host not in _SKIP_HOSTS and url not in seen:
-            seen.add(url)
-            out.append(url)
-    return out
-
-
-async def _yt_course_block(query: str) -> str:
-    results = await web_search(query, max_results=5, include_domains=["youtube.com"])
+async def _web_course_block(query: str) -> str:
+    results = await web_search(query, max_results=5)
     if not results:
         return "No results found."
     blocks = []
     for r in results:
         desc = r.get("content", "")
-        urls = _course_urls(desc)
-        url_lines = "\n".join(f"  - {u}" for u in urls) if urls else "  (none)"
         blocks.append(
-            f"Video: {r['title']}\nURL: {r['url']}\n{desc}\nExternal URLs:\n{url_lines}"
+            f"Title: {r['title']}\nURL: {r['url']}\nSnippet: {desc}"
         )
     return "\n\n---\n\n".join(blocks)
 
@@ -61,7 +61,7 @@ async def find_courses(
     queries = [f"{c.name} {requirement.topic} course cohort bootcamp for {requirement.current_level} in {requirement.preferred_language} {datetime.now().year}." 
                 for c in creators[:3]]
 
-    raw = await asyncio.gather(*[_yt_course_block(q) for q in queries], return_exceptions=True)
+    raw = await asyncio.gather(*[_web_course_block(q) for q in queries], return_exceptions=True)
     search_context = "\n\n======\n\n".join(
         f"Search query: {q}\n\n{r}"
         for q, r in zip(queries, raw)
@@ -72,9 +72,10 @@ async def find_courses(
         name="Course URL Extractor",
         output_schema=CourseURLList,
         instructions=[
-            "Extract official course landing page URLs from YouTube search results.",
-            "Use external URLs in video descriptions; skip social, reviews, YouTube, directories.",
-            "Only direct official course/syllabus URLs. Max 3.",
+            "Extract official course landing page URLs from the provided search results.",
+            "Skip social media, reviews, and YouTube.",
+            "Exclude Udemy, Coursera, and other generic marketplaces. Favor the creator's own website.",
+            "Only return direct official course/syllabus URLs. Max 3.",
         ],
     )
     urls_resp = await response_content(
@@ -84,7 +85,7 @@ async def find_courses(
 
 Creators: {[c.model_dump() for c in creators]}
 
-YouTube results:
+Web Search results:
 {search_context}
 
 Extract official course landing page URLs only.""",
@@ -100,10 +101,19 @@ Extract official course landing page URLs only.""",
             *[read_page(get_url_str(item), max_characters=15000) for item in candidate_urls],
             return_exceptions=True,
         )
+        
+        # Summarize pages concurrently
+        summarize_tasks = []
         for item, page in zip(candidate_urls, pages):
             url_val = get_url_str(item)
             if isinstance(page, str) and page.strip():
-                evidence_parts.append(f"Official URL: {url_val}\nContent:\n{page}")
+                summarize_tasks.append(_summarize_page(url_val, page))
+        
+        if summarize_tasks:
+            summaries = await asyncio.gather(*summarize_tasks, return_exceptions=True)
+            for summary in summaries:
+                if isinstance(summary, str) and summary:
+                    evidence_parts.append(summary)
 
     agent = build_agent(
         name="Course Research Agent",

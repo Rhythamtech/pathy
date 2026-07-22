@@ -55,9 +55,11 @@ async def web_search(
     # 1. Try SearXNG if SEARXNG_URL is configured in settings/.env
     if settings.SEARXNG_URL:
         try:
+            base_url = settings.SEARXNG_URL.rstrip("/")
+            search_endpoint = base_url if base_url.endswith("/search") else f"{base_url}/search"
             async with httpx.AsyncClient(timeout=15, follow_redirects=True) as client:
                 params = {"q": " ".join(parts), "format": "json"}
-                r = await client.get(settings.SEARXNG_URL, params=params)
+                r = await client.get(search_endpoint, params=params, headers=_headers())
                 r.raise_for_status()
                 data = r.json()
                 items = (data.get("results") or data.get("data") or data.get("items") or [])

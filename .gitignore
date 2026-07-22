@@ -23,4 +23,3 @@ sessions.db
 # Application Outputs / Logs
 output/
 logs/
-skills-lock.json

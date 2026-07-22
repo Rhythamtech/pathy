@@ -1,7 +1,7 @@
 [project]
 name = "pathy-roadmap-ai"
 version = "0.1.0"
-description = "Add your description here"
+description = "CLI tool that builds personalized learning roadmaps using AI agents"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -11,11 +11,8 @@ dependencies = [
     "openai>=1.0.0",
     "youtube-search",
     "pydantic-settings>=2.14.2",
-    "python-multipart>=0.0.32",
     "rich>=15.0.0",
     "uvicorn>=0.51.0",
-    "sqlalchemy>=2.0.51",
-    "playwright>=1.61.0",
 ]
 
 [dependency-groups]

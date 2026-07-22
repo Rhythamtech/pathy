@@ -30,6 +30,8 @@ def sync_agent_config_pre_hook(agent: Agent) -> None:
         agent.model.base_url = base_url or ""
         agent.model.retries = 3
         agent.model.max_retries = 3
+        agent.model.client = None
+        agent.model.async_client = None
         logging.info(
             "Synced agent '%s' model with runtime config: model='%s', base_url='%s'",
             agent.name,
@@ -68,6 +70,16 @@ def build_agent(
             max_retries=3,
             delay_between_retries=2,
             exponential_backoff=True,
+            timeout=120.0,
+            role_map={
+                "developer": "system",
+                "system": "system",
+                "user": "user",
+                "assistant": "assistant",
+                "tool": "tool",
+            },
+            supports_native_structured_outputs=False,
+            supports_json_schema_outputs=False,
         ),
         instructions=instructions,
         tools=tools or [],

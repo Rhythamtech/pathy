@@ -57,6 +57,15 @@ class RankedCourse(BaseModel):
 class CourseURL(BaseModel):
     url: str
 
+class PageSummary(BaseModel):
+    is_course: bool = Field(description="True if this page appears to describe a course/bootcamp/cohort")
+    title: str | None = Field(default=None)
+    instructor: str | None = Field(default=None)
+    price: str | None = Field(default=None)
+    launch_or_update_date: str | None = Field(default=None)
+    syllabus_topics: list[str] = Field(default_factory=list)
+    detailed_syllabus: str | None = Field(default=None)
+
 class TopicResource(BaseModel):
     topic: str
     video_title: str
