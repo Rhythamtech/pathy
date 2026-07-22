@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     OPENAI_BASE_URL: str | None = None
     OPENAI_MODEL_NAME: str | None = None
 
-    JINA_AI_KEY : str
+    JINA_AI_KEY : str | None = None
+    SEARXNG_URL : str | None = None
 
 
     max_creators: int = 5

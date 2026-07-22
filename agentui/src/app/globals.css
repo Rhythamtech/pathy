@@ -4,55 +4,31 @@
 
 @layer base {
   :root {
-    --accent: 14 100% 56%;           /* #FF5722 */
-    --primary: 0 0% 7%;              /* #121212 */
-    --on-primary: 14 100% 56%;       /* #FF5722 */
-    --ink: 0 0% 7%;                  /* #121212 */
-    --ink-deep: 0 0% 3%;             /* #080808 */
-    --charcoal: 0 0% 15%;            /* #262626 */
-    --body: 0 0% 29%;                /* #4A4A4A */
-    --mute: 0 0% 45%;                /* #737373 */
-    --stone: 0 0% 55%;               /* #8C8C8C */
-    --ash: 0 0% 70%;                 /* #B3B3B3 */
-    --canvas: 0 0% 99%;              /* #FDFDFD */
-    --surface-soft: 0 0% 96%;        /* #F5F5F5 */
-    --surface-card: 0 0% 92%;        /* #EBEBEB */
-    --surface-dark: 0 0% 7%;         /* #121212 */
-    --surface-dark-elevated: 0 0% 15%; /* #262626 */
-    --hairline: 0 0% 90%;            /* #E5E5E5 */
-    --hairline-strong: 0 0% 45%;     /* #737373 */
-    --on-dark: 0 0% 99%;             /* #FDFDFD */
-    --on-dark-mute: 0 0% 70%;        /* #B3B3B3 */
-    --radius-card: 16px;
-    --radius-control: 8px;
-    --radius-pill: 9999px;
-    --scrollbar-width: 0.1rem;
+    --canvas: 0 0% 100%;
+    --surface-soft: 240 5.9% 90%;
+    --surface-card: 240 4.8% 95.9%;
+    --ink: 240 10% 3.9%;
+    --body: 240 5.2% 33.9%;
+    --mute: 240 3.8% 46.1%;
+    --hairline: 240 5.9% 90%;
+    --accent: 221.2 83.2% 53.3%;    /* Electric Blue */
   }
 
   .dark {
-    --primary: 0 0% 99%;             /* #FDFDFD */
-    --on-primary: 0 0% 7%;           /* #121212 */
-    --ink: 0 0% 99%;                 /* #FDFDFD */
-    --ink-deep: 0 0% 92%;            /* #EBEBEB */
-    --charcoal: 0 0% 70%;            /* #B3B3B3 */
-    --body: 0 0% 96%;                /* #F5F5F5 */
-    --mute: 0 0% 55%;                /* #8C8C8C */
-    --stone: 0 0% 45%;               /* #737373 */
-    --ash: 0 0% 29%;                 /* #4A4A4A */
-    --canvas: 0 0% 7%;               /* #121212 */
-    --surface-soft: 0 0% 12%;        /* #1F1F1F */
-    --surface-card: 0 0% 15%;        /* #262626 */
-    --surface-dark: 0 0% 99%;        /* #FDFDFD */
-    --surface-dark-elevated: 0 0% 96%; /* #F5F5F5 */
-    --hairline: 0 0% 18%;            /* #2E2E2E */
-    --hairline-strong: 0 0% 45%;     /* #737373 */
-    --on-dark: 0 0% 7%;              /* #121212 */
-    --on-dark-mute: 0 0% 29%;        /* #4A4A4A */
+    --canvas: 240 10% 3.9%;          /* True off-black #09090b */
+    --surface-soft: 240 5.9% 7%;     /* #121215 */
+    --surface-card: 240 3.7% 12%;    /* #18181b */
+    --ink: 0 0% 98%;                 /* Crisp off-white #fafafa */
+    --body: 240 5% 64.9%;            /* Muted text #a1a1aa */
+    --mute: 240 3.7% 44%;            /* Dim text #71717a */
+    --hairline: 240 3.7% 15.9%;      /* Border #27272a */
+    --accent: 217.2 91.2% 59.8%;    /* Electric Blue #3b82f6 */
   }
 
   body {
-    @apply bg-canvas text-body;
-    font-feature-settings: "kern";
+    background-color: #09090b;
+    color: #fafafa;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
 

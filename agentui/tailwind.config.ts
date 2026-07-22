@@ -35,15 +35,15 @@ export default {
         success: 'hsl(143 70% 50%)'
       },
       fontFamily: {
-        sans: 'var(--font-jetbrains-mono)',
-        serif: 'var(--font-newsreader)',
-        mono: 'var(--font-jetbrains-mono)'
+        sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-jetbrains-mono)', 'monospace']
       },
       borderRadius: {
         none: '0px',
         sm: '4px',
-        md: '8px',
-        lg: '16px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
         full: '9999px'
       }
     }

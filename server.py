@@ -72,8 +72,9 @@ async def get_config():
     
     return {
         "is_configured": bool(cfg.get("OPENAI_API_KEY") and cfg.get("OPENAI_BASE_URL") and cfg.get("OPENAI_MODEL_NAME")),
-        "model_name": cfg.get("OPENAI_MODEL_NAME"),
-        "base_url": cfg.get("OPENAI_BASE_URL"),
+        "model_name": cfg.get("OPENAI_MODEL_NAME") or settings.OPENAI_MODEL_NAME or "gpt-4o",
+        "base_url": cfg.get("OPENAI_BASE_URL") or settings.OPENAI_BASE_URL or "https://api.openai.com/v1",
+        "searxng_url": settings.SEARXNG_URL or "http://localhost:8080",
         "api_key_preview": masked_key,
         "source": source
     }
@@ -127,81 +128,79 @@ async def clear_config():
     clear_runtime_config()
     return {"status": "success", "message": "Runtime config cleared, reverted to env defaults."}
 
+from fastapi.responses import StreamingResponse
+
 @app.post("/api/generate")
 async def generate_roadmap_api(requirement: UserRequirement):
-    """Direct REST API endpoint to generate a roadmap from requirements."""
+    """Direct REST API endpoint to generate a roadmap from requirements, streams NDJSON for UI sync."""
     if not is_configured():
         raise HTTPException(
             status_code=400,
             detail="OpenAI credentials are not configured. Please supply them in configuration settings.",
         )
-    try:
-        logging.info("REST API request received: %s", requirement.model_dump_json())
+    
+    async def event_generator():
+        try:
+            logging.info("REST API request received: %s", requirement.model_dump_json())
 
-        # Step 1: Discover creators
-        creators = await discover_creators(requirement)
-        if not creators:
-            raise HTTPException(
-                status_code=404,
-                detail="No relevant YouTube creators were found for this topic.",
+            # Step 1: Discover creators
+            yield json.dumps({"step_index": 0, "message": "Discovering YouTube creators..."}) + "\n"
+            creators = await discover_creators(requirement)
+            if not creators:
+                yield json.dumps({"error": "No relevant YouTube creators were found for this topic."}) + "\n"
+                return
+
+            # Step 2: Discover courses
+            yield json.dumps({"step_index": 1, "message": "Finding creator-led courses..."}) + "\n"
+            courses = await find_courses(requirement, creators)
+            if not courses:
+                yield json.dumps({"error": "No eligible creator-led courses were found for this topic."}) + "\n"
+                return
+
+            # Step 3: Validate reviews
+            yield json.dumps({"step_index": 2, "message": "Validating community reviews..."}) + "\n"
+            reviews = await validate_reviews(courses)
+
+            # Step 4: Rank courses
+            yield json.dumps({"step_index": 3, "message": "Ranking course candidates..."}) + "\n"
+            rankings = await rank_courses(requirement, courses, reviews)
+            if not rankings:
+                yield json.dumps({"error": "Could not rank any valid course candidates."}) + "\n"
+                return
+
+            # Step 5: Build roadmap
+            yield json.dumps({"step_index": 4, "message": "Building custom roadmap..."}) + "\n"
+            selected_ranking = rankings[0]
+            selected_course = next(
+                course for course in courses if course.title == selected_ranking.course_title
             )
 
-        # Step 2: Discover courses
-        courses = await find_courses(requirement, creators)
-        if not courses:
-            raise HTTPException(
-                status_code=404,
-                detail="No eligible creator-led courses were found for this topic.",
+            roadmap = await build_roadmap(
+                requirement=requirement,
+                selected_course=selected_course,
+                ranking=selected_ranking,
             )
 
-        # Step 3: Validate reviews
-        reviews = await validate_reviews(courses)
+            markdown = roadmap_to_markdown(roadmap)
 
-        # Step 4: Rank courses
-        rankings = await rank_courses(requirement, courses, reviews)
-        if not rankings:
-            raise HTTPException(
-                status_code=404,
-                detail="Could not rank any valid course candidates.",
-            )
+            # Step 6: Save outputs
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            markdown_path = save_markdown(f"roadmap_{timestamp}.md", markdown)
+            json_path = markdown_path.with_suffix(".json")
+            json_path.write_text(json.dumps(roadmap.model_dump(), indent=2), encoding="utf-8")
 
-        # Step 5: Build roadmap
-        selected_ranking = rankings[0]
-        selected_course = next(
-            course for course in courses if course.title == selected_ranking.course_title
-        )
+            yield json.dumps({
+                "status": "success",
+                "markdown": markdown,
+                "roadmap": roadmap.model_dump(),
+                "markdown_path": str(markdown_path),
+                "json_path": str(json_path),
+            }) + "\n"
+        except Exception as e:
+            logging.error(f"Error generating roadmap: {e}")
+            yield json.dumps({"error": str(e)}) + "\n"
 
-        roadmap = await build_roadmap(
-            requirement=requirement,
-            selected_course=selected_course,
-            ranking=selected_ranking,
-        )
-
-        markdown = roadmap_to_markdown(roadmap)
-
-        # Step 6: Save outputs
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        markdown_path = save_markdown(f"roadmap_{timestamp}.md", markdown)
-
-        json_path = markdown_path.with_suffix(".json")
-        json_path.write_text(
-            json.dumps(roadmap.model_dump(), indent=2),
-            encoding="utf-8",
-        )
-
-        return {
-            "status": "success",
-            "markdown": markdown,
-            "roadmap": roadmap.model_dump(),
-            "markdown_path": str(markdown_path),
-            "json_path": str(json_path),
-        }
-
-    except HTTPException as he:
-        raise he
-    except Exception as e:
-        logging.error("Error in generate_roadmap_api: %s", str(e), exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
+    return StreamingResponse(event_generator(), media_type="application/x-ndjson")
 
 
 # Agent tool definition

@@ -14,7 +14,21 @@ from utils.settings import settings
 
 JINA_SEARCH = "https://s.jina.ai/"
 JINA_READER = "https://r.jina.ai/"
-_YT_ID = re.compile(r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([a-zA-Z0-9_-]{11})")
+_YT_ID = re.compile(r"(?:v=|\/|be\/|embed\/)([a-zA-Z0-9_-]{11})")
+
+
+def clean_yt_url(raw_url: str) -> str:
+    """Normalize raw YouTube links into valid, canonical watch URLs."""
+    if not raw_url:
+        return ""
+    m = _YT_ID.search(raw_url)
+    if m:
+        return f"https://www.youtube.com/watch?v={m.group(1)}"
+    if raw_url.startswith("/"):
+        return f"https://www.youtube.com{raw_url}"
+    if not raw_url.startswith("http"):
+        return f"https://www.youtube.com/{raw_url}"
+    return raw_url
 
 
 def _headers(accept: str = "application/json") -> dict[str, str]:
@@ -32,32 +46,62 @@ async def web_search(
 ) -> list[dict[str, Any]]:
     console.print(f"[dim]  → Searching: '{query}'...[/dim]")
 
-    if include_domains and "youtube.com" in include_domains:
-        results = await asyncio.to_thread(
-            lambda: YoutubeSearch(query, max_results=max_results).to_dict()
-        )
-        return [
-            {
-                "title": v.get("title", ""),
-                "url": f"https://www.youtube.com{v.get('url_suffix', '')}",
-                "content": (
-                    f"Channel: {v.get('channel', '')}\n"
-                    f"Views: {v.get('views', '')}\n"
-                    f"Duration: {v.get('duration', '')}\n"
-                    f"Published: {v.get('publish_time', '')}\n"
-                    f"Description: {v.get('long_desc', '') or ''}"
-                ),
-                "score": 0,
-            }
-            for v in results
-        ]
-
     parts = [query]
     if include_domains:
         parts.append("(" + " OR ".join(f"site:{d}" for d in include_domains) + ")")
     if exclude_domains:
         parts.extend(f"-site:{d}" for d in exclude_domains)
 
+    # 1. Try SearXNG if SEARXNG_URL is configured in settings/.env
+    if settings.SEARXNG_URL:
+        try:
+            async with httpx.AsyncClient(timeout=15, follow_redirects=True) as client:
+                params = {"q": " ".join(parts), "format": "json"}
+                r = await client.get(settings.SEARXNG_URL, params=params)
+                r.raise_for_status()
+                data = r.json()
+                items = (data.get("results") or data.get("data") or data.get("items") or [])
+                if items:
+                    out = []
+                    for i in items[:max_results]:
+                        raw_url = i.get("url") or i.get("link") or ""
+                        if include_domains and "youtube.com" in include_domains:
+                            raw_url = clean_yt_url(raw_url)
+                        out.append({
+                            "title": i.get("title", "Untitled"),
+                            "url": raw_url,
+                            "content": (i.get("content") or i.get("description") or i.get("snippet") or "")[:1500],
+                            "score": i.get("score", 0),
+                        })
+                    return out
+        except Exception as e:
+            logging.warning("SearXNG search notice (%s), trying provider fallback.", e)
+
+    # 2. Fallback to YoutubeSearch library for youtube.com queries if SearXNG is unavailable
+    if include_domains and "youtube.com" in include_domains:
+        try:
+            results = await asyncio.to_thread(
+                lambda: YoutubeSearch(query, max_results=max_results).to_dict()
+            )
+            return [
+                {
+                    "title": v.get("title", ""),
+                    "url": clean_yt_url(v.get("id") or v.get("url_suffix") or ""),
+                    "content": (
+                        f"Channel: {v.get('channel', '')}\n"
+                        f"Views: {v.get('views', '')}\n"
+                        f"Duration: {v.get('duration', '')}\n"
+                        f"Published: {v.get('publish_time', '')}\n"
+                        f"Description: {v.get('long_desc', '') or ''}"
+                    ),
+                    "score": 0,
+                }
+                for v in results
+            ]
+        except Exception as e:
+            logging.warning("YoutubeSearch fallback notice: %s", e)
+
+    # 3. Fallback to Jina Search
     try:
         async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
             r = await client.get(f"{JINA_SEARCH}{quote(' '.join(parts), safe='')}", headers=_headers())
@@ -71,26 +115,50 @@ async def web_search(
         return [{"title": "Jina Search Result", "url": "", "content": r.text[:6000], "score": 0}]
 
     items = (r.json().get("data") or r.json().get("results") or r.json().get("items") or [])
-    return [
-        {
+    out = []
+    for i in items[:max_results]:
+        raw_url = i.get("url") or i.get("link") or ""
+        if include_domains and "youtube.com" in include_domains:
+            raw_url = clean_yt_url(raw_url)
+        out.append({
             "title": i.get("title", "Untitled"),
-            "url": i.get("url") or i.get("link") or "",
+            "url": raw_url,
             "content": (i.get("description") or i.get("content") or i.get("snippet") or "")[:1500],
             "score": i.get("score", 0),
-        }
-        for i in items[:max_results]
-    ]
+        })
+    return out
 
 
-async def read_page(url: str, max_characters: int = 7000) -> str:
+async def read_page(url: str, max_characters: int = 15000) -> str:
     console.print(f"[dim]  → Reading: {url}...[/dim]")
-    async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
-        r = await client.get(
-            f"{JINA_READER}{quote(url, safe=':/?=&%')}",
-            headers=_headers(accept="text/plain"),
-        )
-        r.raise_for_status()
-    return r.text[:max_characters]
+    try:
+        async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+            r = await client.get(
+                f"{JINA_READER}{quote(url, safe=':/?=&%')}",
+                headers=_headers(accept="text/plain"),
+            )
+            r.raise_for_status()
+            text = r.text
+            if len(text.strip()) > 300:
+                return text[:max_characters]
+    except Exception as e:
+        logging.warning("Jina Reader notice for %s: %s", url, e)
+
+    # Lightweight direct HTTP fallback
+    try:
+        async with httpx.AsyncClient(timeout=15, follow_redirects=True) as client:
+            r = await client.get(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
+            r.raise_for_status()
+            raw_text = r.text
+            clean = re.sub(r"<script[^>]*>.*?</script>", "", raw_text, flags=re.DOTALL | re.IGNORECASE)
+            clean = re.sub(r"<style[^>]*>.*?</style>", "", clean, flags=re.DOTALL | re.IGNORECASE)
+            clean = re.sub(r"<[^>]+>", " ", clean)
+            clean = re.sub(r"\s+", " ", clean).strip()
+            return clean[:max_characters]
+    except Exception as e:
+        logging.warning("Direct page read notice for %s: %s", url, e)
+
+    return ""
 
 
 def format_evidence(results: list[dict[str, Any]]) -> str:

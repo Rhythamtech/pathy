@@ -28,9 +28,10 @@ async def build_roadmap(
         output_schema=RoadmapWeekList,
         instructions=[
             "Create a practical roadmap.",
-            "Use the selected course as the primary learning spine.",
+            "Use the selected course and its detailed syllabus as the primary learning spine.",
             "Respect the user's available weekly hours.",
-            "Each week must have exactly one clearly scoped topic.",
+            "Each week must have a clearly scoped, comprehensive module.",
+            "Do NOT drop or omit core syllabus topics from the selected course. If the course contains more topics than requested weeks, group related topics into rich weekly modules rather than skipping concepts.",
             "Do not add YouTube resources yet.",
             "Include a practical task and measurable completion criteria per week.",
             'Return valid JSON only, with no Markdown fences and exactly this top-level shape: {"weeks": [...]}.',

@@ -26,6 +26,7 @@ class CourseCandidate(BaseModel):
     launch_or_update_date: str | None = None
     price: str | None = None
     syllabus_topics: list[str] = Field(default_factory=list)
+    detailed_syllabus: str | None = None
     creator_connection: str
     evidence_urls: list[str] = Field(default_factory=list)
 
@@ -111,4 +112,4 @@ class RoadmapWeekList(BaseModel):
 
 
 class CourseURLList(BaseModel):
-    urls: list[CourseURL]
+    urls: list[str | CourseURL] = Field(default_factory=list)

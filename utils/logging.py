@@ -21,10 +21,13 @@ def setup_logging(
     log_path = Path(log_file)
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    log_format = (
-        "%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s"
-    )
-    formatter = logging.Formatter(log_format)
+    # Detailed file format
+    file_format = "%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s"
+    file_formatter = logging.Formatter(file_format)
+
+    # Concise console format
+    console_format = "%(asctime)s [%(levelname)s] %(message)s"
+    console_formatter = logging.Formatter(console_format, datefmt="%H:%M:%S")
 
     root_logger = logging.getLogger()
     root_logger.setLevel(log_level)
@@ -33,15 +36,20 @@ def setup_logging(
     for handler in list(root_logger.handlers):
         root_logger.removeHandler(handler)
 
+    # Detailed file handler
     file_handler = RealtimeFileHandler(log_path, encoding="utf-8")
-    file_handler.setFormatter(formatter)
+    file_handler.setFormatter(file_formatter)
     file_handler.setLevel(log_level)
     root_logger.addHandler(file_handler)
 
-    # Console/terminal handler
+    # Clean, reduced console handler
     console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
+    console_handler.setFormatter(console_formatter)
     console_handler.setLevel(log_level)
     root_logger.addHandler(console_handler)
 
-    logging.info("Production logging initialized. Logging to file (%s) and terminal.", log_path.absolute())
+    # Quiet noisy third-party loggers in terminal
+    for noisy_logger in ["httpx", "httpcore", "urllib3", "agno", "openai", "asyncio", "uvicorn.access"]:
+        logging.getLogger(noisy_logger).setLevel(logging.WARNING)
+
+    logging.info("Logging initialized -> %s", log_path.name)

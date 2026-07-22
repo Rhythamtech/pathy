@@ -9,6 +9,7 @@ from tools.search import read_page, web_search
 from utils.models import (
     CourseCandidate,
     CourseCandidateList,
+    CourseURL,
     CourseURLList,
     Creator,
     UserRequirement,
@@ -92,13 +93,17 @@ Extract official course landing page URLs only.""",
 
     evidence_parts: list[str] = []
     if candidate_urls:
+        def get_url_str(u: str | CourseURL) -> str:
+            return u if isinstance(u, str) else getattr(u, "url", str(u))
+
         pages = await asyncio.gather(
-            *[read_page(item.url, max_characters=7000) for item in candidate_urls],
+            *[read_page(get_url_str(item), max_characters=15000) for item in candidate_urls],
             return_exceptions=True,
         )
         for item, page in zip(candidate_urls, pages):
+            url_val = get_url_str(item)
             if isinstance(page, str) and page.strip():
-                evidence_parts.append(f"Official URL: {item.url}\nContent:\n{page}")
+                evidence_parts.append(f"Official URL: {url_val}\nContent:\n{page}")
 
     agent = build_agent(
         name="Course Research Agent",
@@ -107,7 +112,8 @@ Extract official course landing page URLs only.""",
             "Find creator-led courses, cohorts, or bootcamps with a YouTube creator link.",
             "Exclude Udemy, DataCamp, Coursera, and generic marketplaces.",
             "Prefer programs launched/updated in the last 6–8 months.",
-            "Use official page content only for price, dates, syllabus, instructor.",
+            "Use official page content for price, dates, syllabus, instructor.",
+            "Extract ALL syllabus topics and modules from official page content into `syllabus_topics` and provide a thorough module-by-module breakdown in `detailed_syllabus` so no curriculum concepts are missed.",
             "Never invent facts or URLs.",
             f"Return at most {settings.max_courses} candidates.",
         ],
