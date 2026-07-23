@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     OPENAI_MODEL_NAME: str | None = None
 
     JINA_AI_KEY : str | None = None
-    SEARXNG_URL : str | None = None
+    SEARXNG_URL : str | None = "https://search.rhythamnegi.com"
 
 
     max_creators: int = 5

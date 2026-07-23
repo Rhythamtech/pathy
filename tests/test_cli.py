@@ -17,8 +17,10 @@ with patch.dict(
         "JINA_AI_KEY": "test-jina",
     },
 ):
-    from cli import roadmap_to_markdown, print_rankings, _run_pipeline
+    from cli import roadmap_to_markdown, print_rankings, print_selected_syllabus, _run_pipeline
+    from agents.roadmap import print_planned_syllabus
     from utils.models import (
+        CourseCandidate,
         FinalRoadmap,
         RankedCourse,
         RoadmapWeek,
@@ -160,8 +162,70 @@ class TestPrintRankings:
 
 
 # ---------------------------------------------------------------------------
+# print_selected_syllabus & print_planned_syllabus
+# ---------------------------------------------------------------------------
+
+class TestPrintSelectedSyllabus:
+    def test_smoke_with_topics(self):
+        course = CourseCandidate(
+            title="FastAPI Masterclass",
+            instructor="Tiangolo",
+            syllabus_topics=["Routing & Models", "Dependency Injection", "Async Operations"],
+        )
+        print_selected_syllabus(course)
+
+    def test_smoke_with_detailed_syllabus(self):
+        course = CourseCandidate(
+            title="FastAPI Masterclass",
+            detailed_syllabus="Comprehensive module breakdown covering advanced FastAPI topics.",
+        )
+        print_selected_syllabus(course)
+
+    def test_smoke_none_or_empty(self):
+        print_selected_syllabus(None)
+        course = CourseCandidate(title="Bare Course")
+        print_selected_syllabus(course)
+
+
+class TestPrintPlannedSyllabus:
+    def test_smoke(self):
+        weeks = [_week(1), _week(2)]
+        print_planned_syllabus(weeks, "FastAPI Masterclass")
+
+
+class TestExtractCourseSyllabus:
+    @pytest.mark.asyncio
+    async def test_extract_syllabus_no_url(self):
+        from agents.courses import extract_course_syllabus
+        course = CourseCandidate(title="No URL Course")
+        res = await extract_course_syllabus(course)
+        assert res.title == "No URL Course"
+        assert res.syllabus_topics == []
+
+    @pytest.mark.asyncio
+    async def test_extract_syllabus_mocked(self):
+        from agents.courses import extract_course_syllabus
+        from utils.models import CourseSyllabus
+        course = CourseCandidate(title="FastAPI Course", url="https://example.com/fastapi")
+
+        mock_syllabus = CourseSyllabus(
+            syllabus_topics=["Intro", "Async", "SQLAlchemy"],
+            detailed_syllabus="Full breakdown",
+        )
+
+        with (
+            patch("agents.courses.read_page", new=AsyncMock(return_value="Official course content...")),
+            patch("agents.courses.response_content", new=AsyncMock(return_value=mock_syllabus)),
+        ):
+            res = await extract_course_syllabus(course)
+            assert res.syllabus_topics == ["Intro", "Async", "SQLAlchemy"]
+            assert res.detailed_syllabus == "Full breakdown"
+
+
+# ---------------------------------------------------------------------------
 # _run_pipeline (integration-level, agents mocked)
 # ---------------------------------------------------------------------------
+
 
 class TestRunPipeline:
     @pytest.mark.asyncio
@@ -199,6 +263,7 @@ class TestRunPipeline:
             patch("cli.find_courses", new=AsyncMock(return_value=courses)),
             patch("cli.validate_reviews", new=AsyncMock(return_value=reviews)),
             patch("cli.rank_courses", new=AsyncMock(return_value=rankings)),
+            patch("cli.extract_course_syllabus", new=AsyncMock(side_effect=lambda c: c)),
             patch("cli.build_roadmap", new=AsyncMock(return_value=roadmap)),
             patch("cli.save_markdown", return_value=MagicMock(
                 with_suffix=MagicMock(return_value=MagicMock(write_text=MagicMock())),

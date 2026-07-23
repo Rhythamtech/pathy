@@ -7,6 +7,7 @@ from tools.search import read_page, web_search
 from utils.models import (
     CourseCandidate,
     CourseCandidateList,
+    CourseSyllabus,
     CourseURL,
     CourseURLList,
     Creator,
@@ -22,7 +23,7 @@ async def _summarize_page(url: str, text: str) -> str:
         output_schema=PageSummary,
         instructions=[
             "Determine if this page contains a course/bootcamp/cohort.",
-            "If it does, extract the title, instructor, price, dates, and syllabus topics.",
+            "If it does, extract the title, instructor, price, and launch/update dates.",
             "If it does not, set is_course to False.",
         ]
     )
@@ -122,8 +123,8 @@ Extract official course landing page URLs only.""",
             "Find creator-led courses, cohorts, or bootcamps with a YouTube creator link.",
             "Exclude Udemy, DataCamp, Coursera, and generic marketplaces.",
             "Prefer programs launched/updated in the last 6–8 months.",
-            "Use official page content for price, dates, syllabus, instructor.",
-            "Extract ALL syllabus topics and modules from official page content into `syllabus_topics` and provide a thorough module-by-module breakdown in `detailed_syllabus` so no curriculum concepts are missed.",
+            "Use official page content for price, dates, instructor.",
+            "CRITICAL: Return AT MOST ONE course candidate per instructor. Choose only the single best course matching the requirement for each instructor.",
             "Never invent facts or URLs.",
             f"Return at most {settings.max_courses} candidates.",
         ],
@@ -140,4 +141,62 @@ Official pages:
 
 Extract only verifiable eligible candidates.""",
     )
-    return response.courses
+
+    # Deduplicate: choose only one course per instructor
+    unique_courses: list[CourseCandidate] = []
+    seen_instructors: set[str] = set()
+    for c in response.courses:
+        inst = (c.instructor or c.title or "").strip().lower()
+        if inst and inst not in seen_instructors:
+            seen_instructors.add(inst)
+            unique_courses.append(c)
+        elif not inst:
+            unique_courses.append(c)
+
+    return unique_courses
+
+
+async def extract_course_syllabus(course: CourseCandidate) -> CourseCandidate:
+    """Extract syllabus topics and detailed syllabus for the selected top-ranked course after ranking."""
+    if not course or not course.url:
+        logging.warning("No URL available to extract syllabus for %s", getattr(course, "title", "course"))
+        return course
+
+    logging.info("Extracting detailed syllabus for selected top-ranked course: '%s' (%s)", course.title, course.url)
+    try:
+        page_text = await read_page(course.url, max_characters=20000)
+    except Exception as e:
+        logging.warning("Failed to fetch course page for syllabus extraction (%s): %s", course.url, e)
+        return course
+
+    if not isinstance(page_text, str) or not page_text.strip():
+        logging.warning("Empty page content retrieved for syllabus extraction of %s", course.url)
+        return course
+
+    agent = build_agent(
+        name="Course Syllabus Extractor",
+        output_schema=CourseSyllabus,
+        instructions=[
+            "Thoroughly analyze the provided official course page content.",
+            "Extract ALL syllabus topics, modules, and learning units into `syllabus_topics`.",
+            "Provide a thorough module-by-module breakdown in `detailed_syllabus` so no curriculum concepts are missed.",
+            "Do not invent topics not present on the page.",
+        ],
+    )
+    prompt = f"Course Title: {course.title}\nInstructor: {course.instructor}\nURL: {course.url}\n\nOfficial Page Content:\n{page_text[:15000]}"
+    try:
+        extracted = await response_content(agent, prompt)
+        if isinstance(extracted, CourseSyllabus):
+            if extracted.syllabus_topics:
+                course.syllabus_topics = extracted.syllabus_topics
+            if extracted.detailed_syllabus:
+                course.detailed_syllabus = extracted.detailed_syllabus
+        elif isinstance(extracted, dict):
+            if "syllabus_topics" in extracted:
+                course.syllabus_topics = extracted["syllabus_topics"]
+            if "detailed_syllabus" in extracted:
+                course.detailed_syllabus = extracted["detailed_syllabus"]
+    except Exception as e:
+        logging.warning("Failed to extract syllabus for %s: %s", course.title, e)
+
+    return course

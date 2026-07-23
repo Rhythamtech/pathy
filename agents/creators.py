@@ -21,16 +21,31 @@ async def discover_creators(requirement: UserRequirement) -> list[Creator]:
     logging.info("discover_creators: %s", requirement.topic)
 
     queries = [
-        f"{requirement.topic} for {requirement.current_level} in {requirement.preferred_language} {datetime.now().year}"
+        f"{requirement.topic} course tutorial",
+        f"{requirement.topic} for {requirement.current_level} in {requirement.preferred_language}",
+        f"{requirement.topic} youtube creator channel",
     ]
     
     blocks = await asyncio.gather(*[_yt_evidence(q) for q in queries], return_exceptions=True)
-    evidence = "\n\n======\n\n".join(
-        f"Query: {q}\n{b}" for q, b in zip(queries, blocks) if isinstance(b, str) and b.strip()
-    )
-    if not evidence.strip() or evidence.count("No evidence") == len(queries):
+    evidence_items = [
+        f"Query: {q}\n{b}"
+        for q, b in zip(queries, blocks)
+        if isinstance(b, str) and b.strip() and "No evidence" not in b
+    ]
+
+    if not evidence_items:
+        # Fallback to general web search without domain filter
+        fallback_res = await web_search(
+            query=f"{requirement.topic} youtube creator channel course",
+            max_results=settings.max_creators,
+        )
+        evidence = format_evidence(fallback_res)
+    else:
+        evidence = "\n\n======\n\n".join(evidence_items)
+
+    if not evidence.strip() or evidence == "No evidence found.":
         raise RuntimeError(
-            "YouTube search returned no creator evidence. Check youtube-search / network."
+            "YouTube search returned no creator evidence. Check network connection."
         )
 
     agent = build_agent(

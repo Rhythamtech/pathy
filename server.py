@@ -14,7 +14,7 @@ from agno.agent import Agent
 from agno.os import AgentOS
 from agno.run.agent import CustomEvent
 from agents.base import build_agent
-from agents.courses import find_courses
+from agents.courses import extract_course_syllabus, find_courses
 from agents.creators import discover_creators
 from agents.ranking import rank_courses
 from agents.reviews import validate_reviews
@@ -169,11 +169,32 @@ async def generate_roadmap_api(requirement: UserRequirement):
                 return
 
             # Step 5: Build roadmap
-            yield json.dumps({"step_index": 4, "message": "Building custom roadmap..."}) + "\n"
             selected_ranking = rankings[0]
             selected_course = next(
                 course for course in courses if course.title == selected_ranking.course_title
             )
+
+            # Extract syllabus for top-ranked course
+            yield json.dumps({"step_index": 4, "message": f"Extracting detailed syllabus for '{selected_course.title}'..."}) + "\n"
+            selected_course = await extract_course_syllabus(selected_course)
+
+            syllabus_topics = selected_course.syllabus_topics or (
+                [selected_course.detailed_syllabus] if selected_course.detailed_syllabus else []
+            )
+            yield json.dumps({
+                "step_index": 4,
+                "message": f"Selected Course Syllabus: '{selected_course.title}'",
+                "selected_course": {
+                    "title": selected_course.title,
+                    "instructor": selected_course.instructor,
+                    "provider": selected_course.provider,
+                    "url": selected_course.url,
+                    "syllabus_topics": syllabus_topics,
+                    "detailed_syllabus": selected_course.detailed_syllabus,
+                }
+            }) + "\n"
+
+            yield json.dumps({"step_index": 5, "message": "Building custom roadmap & searching topicwise resources..."}) + "\n"
 
             roadmap = await build_roadmap(
                 requirement=requirement,
@@ -317,13 +338,36 @@ async def generate_learning_roadmap(
         selected_course = next(
             course for course in courses if course.title == selected_ranking.course_title
         )
+
+        selected_course = await extract_course_syllabus(selected_course)
+
+        syllabus_summary = (
+            ", ".join(selected_course.syllabus_topics[:5])
+            if selected_course.syllabus_topics
+            else (selected_course.detailed_syllabus[:100] if selected_course.detailed_syllabus else "Full course curriculum")
+        )
+
+        yield CustomReasoningStepEvent(
+            created_at=int(time.time()),
+            extra_data={
+                "reasoning_steps": [
+                    {
+                        "title": f"📜 Selected Syllabus: '{selected_course.title}'",
+                        "reasoning": f"Top ranked course selected: '{selected_ranking.course_title}'. Selected syllabus topics: {syllabus_summary}. Proceeding to topicwise resource search...",
+                        "action": "Display selected syllabus",
+                        "result": "Syllabus selected",
+                    }
+                ]
+            }
+        )
+
         yield CustomReasoningStepEvent(
             created_at=int(time.time()),
             extra_data={
                 "reasoning_steps": [
                     {
                         "title": "🗺️ Building personalized week-by-week roadmap...",
-                        "reasoning": f"Top ranked course: '{selected_ranking.course_title}'. Structuring week-by-week learning roadmap and querying YouTube resources...",
+                        "reasoning": f"Structuring week-by-week learning roadmap and querying YouTube resources for each topic...",
                         "action": "Build roadmap",
                         "result": "In progress",
                     }

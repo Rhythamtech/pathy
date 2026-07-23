@@ -2,6 +2,9 @@ import asyncio
 import logging
 from agno.tools.function import Function
 
+from rich import box
+from rich.table import Table
+
 from agents.base import build_agent, response_content
 from agents.resources import select_topic_resource
 from utils.console import console
@@ -13,6 +16,31 @@ from utils.models import (
     RoadmapWeekList,
     UserRequirement,
 )
+
+
+def print_planned_syllabus(draft_weeks: list[RoadmapWeek], course_title: str) -> None:
+    table = Table(
+        title=f"📋 Planned Weekly Syllabus — {course_title}",
+        box=box.ROUNDED,
+        show_lines=True,
+        header_style="bold bright_cyan",
+        border_style="bright_blue",
+    )
+    table.add_column("Week", justify="center", style="bold yellow", width=8)
+    table.add_column("Syllabus Topic", style="bold white", width=30)
+    table.add_column("Course Focus & Goal", style="dim white")
+
+    for week in draft_weeks:
+        table.add_row(
+            f"Week {week.week}",
+            week.topic,
+            f"[bold green]{week.learning_goal}[/bold green]\nFocus: {week.primary_course_focus}",
+        )
+
+    console.print()
+    console.print(table)
+    console.print("[bold cyan]🔍 Commencing topicwise YouTube resource search for each week...[/bold cyan]")
+    console.print()
 
 
 async def build_roadmap(
@@ -77,6 +105,8 @@ Why it won:
 
     draft_weeks = roadmap_week_list.weeks
     logging.info("Drafted roadmap with %d weeks.", len(draft_weeks))
+
+    print_planned_syllabus(draft_weeks, selected_course.title)
 
     # Select YouTube resources for all weeks concurrently
     async def _select_resource(week):

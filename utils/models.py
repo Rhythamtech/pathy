@@ -19,40 +19,40 @@ class Creator(BaseModel):
 
 class CourseCandidate(BaseModel):
     title: str
-    instructor: str
-    provider: str
-    url: str
-    format: str
+    instructor: str | None = None
+    provider: str | None = None
+    url: str | None = None
+    format: str | None = "video"
     launch_or_update_date: str | None = None
     price: str | None = None
     syllabus_topics: list[str] = Field(default_factory=list)
     detailed_syllabus: str | None = None
-    creator_connection: str
+    creator_connection: str | None = None
     evidence_urls: list[str] = Field(default_factory=list)
 
 
 class ReviewEvidence(BaseModel):
     course_title: str
-    source: str
-    url: str
-    sentiment: str
+    source: str | None = "Reddit"
+    url: str | None = None
+    sentiment: str | None = "neutral"
     positive_themes: list[str] = Field(default_factory=list)
     negative_themes: list[str] = Field(default_factory=list)
-    confidence: str
+    confidence: str | None = "medium"
 
 
 class RankedCourse(BaseModel):
     course_title: str
-    score: float = Field(ge=0, le=10)
-    goal_relevance: float = Field(ge=0, le=10)
-    curriculum_depth: float = Field(ge=0, le=10)
-    independent_feedback: float = Field(ge=0, le=10)
-    creator_credibility: float = Field(ge=0, le=10)
-    recency: float = Field(ge=0, le=10)
-    value: float = Field(ge=0, le=10)
-    strengths: list[str]
-    concerns: list[str]
-    decision_reason: str
+    score: float = Field(default=5.0, ge=0, le=10)
+    goal_relevance: float = Field(default=5.0, ge=0, le=10)
+    curriculum_depth: float = Field(default=5.0, ge=0, le=10)
+    independent_feedback: float = Field(default=5.0, ge=0, le=10)
+    creator_credibility: float = Field(default=5.0, ge=0, le=10)
+    recency: float = Field(default=5.0, ge=0, le=10)
+    value: float = Field(default=5.0, ge=0, le=10)
+    strengths: list[str] = Field(default_factory=list)
+    concerns: list[str] = Field(default_factory=list)
+    decision_reason: str = ""
 
 class CourseURL(BaseModel):
     url: str
@@ -65,6 +65,11 @@ class PageSummary(BaseModel):
     launch_or_update_date: str | None = Field(default=None)
     syllabus_topics: list[str] = Field(default_factory=list)
     detailed_syllabus: str | None = Field(default=None)
+
+class CourseSyllabus(BaseModel):
+    syllabus_topics: list[str] = Field(default_factory=list, description="Extracted syllabus topics and modules")
+    detailed_syllabus: str | None = Field(default=None, description="Detailed module-by-module breakdown")
+
 
 class TopicResource(BaseModel):
     topic: str

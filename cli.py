@@ -4,16 +4,22 @@ import logging
 from datetime import datetime
 
 import typer
+from rich import box
+from rich.align import Align
+from rich.markdown import Markdown
+from rich.panel import Panel
+from rich.rule import Rule
 from rich.table import Table
+from rich.text import Text
 
-from agents.courses import find_courses
+from agents.courses import extract_course_syllabus, find_courses
 from agents.creators import discover_creators
 from agents.ranking import rank_courses
 from agents.reviews import validate_reviews
 from agents.roadmap import build_roadmap
-from utils.console import console, heading, save_markdown, status
+from utils.console import console, save_markdown, status
 from utils.logging import setup_logging
-from utils.models import FinalRoadmap, UserRequirement
+from utils.models import CourseCandidate, FinalRoadmap, UserRequirement
 
 app = typer.Typer(
     add_completion=False,
@@ -21,29 +27,54 @@ app = typer.Typer(
 )
 
 
-def ask_requirement() -> UserRequirement:
-    heading("Pathy RoadMap AI")
+def render_banner() -> None:
+    banner_text = Text()
+    banner_text.append(" PATHY ROADMAP AI ", style="bold bright_cyan")
+    banner_text.append("│ ", style="dim white")
+    banner_text.append("AI Learning Pathway Generator\n", style="bold magenta")
+    banner_text.append("Autonomous research → YouTube Creators → Community Reviews → Personal Roadmap", style="dim white")
 
-    topic = typer.prompt("What do you want to learn?")
+    console.print()
+    console.print(
+        Panel(
+            Align.center(banner_text),
+            box=box.ROUNDED,
+            border_style="bright_blue",
+            padding=(1, 2),
+        )
+    )
+    console.print()
+
+
+def heading(text: str) -> None:
+    console.print(Panel.fit(text, style="bold cyan"))
+
+
+def ask_requirement() -> UserRequirement:
+    render_banner()
+
+    console.print(Panel("[bold bright_white]📋 Step 1: Define Your Learning Goal[/bold bright_white]", box=box.SIMPLE, border_style="cyan"))
+
+    topic = typer.prompt("  🎯 What topic do you want to learn?").strip()
     current_level = typer.prompt(
-        "Your current level",
+        "  📊 Your current level (beginner/intermediate/advanced)",
         default="beginner",
-    )
+    ).strip()
     target_outcome = typer.prompt(
-        "What outcome do you want?",
+        "  🏆 What is your target outcome?",
         default="Build production-ready projects",
-    )
+    ).strip()
     weekly_hours = typer.prompt(
-        "Hours available per week",
+        "  ⏱️  Hours available per week",
         default=8,
         type=int,
     )
     preferred_language = typer.prompt(
-        "Preferred learning language",
+        "  🌐 Preferred learning language",
         default="English",
-    )
+    ).strip()
 
-    return UserRequirement(
+    req = UserRequirement(
         topic=topic,
         current_level=current_level.lower(),
         target_outcome=target_outcome,
@@ -51,23 +82,88 @@ def ask_requirement() -> UserRequirement:
         preferred_language=preferred_language,
     )
 
+    # Show Summary Card
+    summary_table = Table(show_header=False, box=box.SIMPLE, pad_edge=False)
+    summary_table.add_column("Key", style="bold cyan")
+    summary_table.add_column("Value", style="bold white")
+    summary_table.add_row("Topic:", req.topic)
+    summary_table.add_row("Level:", req.current_level.capitalize())
+    summary_table.add_row("Target Outcome:", req.target_outcome)
+    summary_table.add_row("Weekly Hours:", f"{req.weekly_hours} hrs/week")
+    summary_table.add_row("Language:", req.preferred_language)
+
+    console.print()
+    console.print(
+        Panel(
+            summary_table,
+            title="[bold green]✓ Requirement Summary[/bold green]",
+            box=box.ROUNDED,
+            border_style="green",
+        )
+    )
+    console.print()
+    return req
+
 
 def print_rankings(rankings) -> None:
-    table = Table(title="Ranked Course Candidates", show_lines=True)
-    table.add_column("Rank", style="cyan", width=6)
-    table.add_column("Course", style="bold")
-    table.add_column("Score", justify="right")
-    table.add_column("Why", width=55)
+    if not rankings:
+        return
+
+    table = Table(
+        title="🏆 Ranked Course Candidates",
+        box=box.ROUNDED,
+        show_lines=True,
+        header_style="bold bright_cyan",
+        border_style="bright_blue",
+    )
+    table.add_column("Rank", justify="center", style="bold yellow", width=8)
+    table.add_column("Course Title", style="bold white")
+    table.add_column("Score", justify="center", style="bold green", width=12)
+    table.add_column("Decision Rationale", width=55)
+
+    medals = ["🥇 1st", "🥈 2nd", "🥉 3rd"]
 
     for index, item in enumerate(rankings[:3], start=1):
+        rank_str = medals[index - 1] if index <= 3 else f"#{index}"
+        score_style = "bold green" if item.score >= 8.0 else ("bold yellow" if item.score >= 6.0 else "bold red")
         table.add_row(
-            str(index),
+            rank_str,
             item.course_title,
-            f"{item.score:.1f}/10",
+            f"[{score_style}]{item.score:.1f} / 10[/{score_style}]",
             item.decision_reason,
         )
 
+    console.print()
     console.print(table)
+    console.print()
+
+
+def print_selected_syllabus(course: CourseCandidate) -> None:
+    if not course:
+        return
+
+    table = Table(
+        title=f"📜 Selected Course Syllabus — {course.title}",
+        box=box.ROUNDED,
+        show_lines=True,
+        header_style="bold bright_cyan",
+        border_style="bright_blue",
+    )
+    table.add_column("No.", justify="center", style="bold yellow", width=6)
+    table.add_column("Syllabus Topic / Module", style="bold white")
+
+    topics = course.syllabus_topics
+    if topics:
+        for idx, topic in enumerate(topics, start=1):
+            table.add_row(str(idx), topic)
+    elif course.detailed_syllabus:
+        table.add_row("1", course.detailed_syllabus)
+    else:
+        table.add_row("1", "Full course curriculum as specified by instructor")
+
+    console.print()
+    console.print(table)
+    console.print()
 
 
 def roadmap_to_markdown(roadmap: FinalRoadmap) -> str:
@@ -114,38 +210,48 @@ def roadmap_to_markdown(roadmap: FinalRoadmap) -> str:
 
 
 async def _run_pipeline(requirement: UserRequirement) -> None:
-    with status("Finding relevant YouTube creators..."):
+    console.print(Rule("[bold bright_cyan]Starting Research Pipeline[/bold bright_cyan]", style="bright_blue"))
+    console.print()
+
+    # Step 1: Discover creators
+    with status("[bold cyan][1/5][/bold cyan] Discovering YouTube creators..."):
         logging.info("Starting creator discovery...")
         creators = await discover_creators(requirement)
         logging.info("Discovered creators: %s", [c.name for c in creators])
-    console.print(f"[green]✓[/green] Found creators: {', '.join(c.name for c in creators)}")
+    creator_names = ", ".join(f"[bold white]{c.name}[/bold white]" for c in creators)
+    console.print(f"  [bold green]✔ [1/5][/bold green] Found top creators: {creator_names}")
 
-    with status("Researching creator-led courses and cohorts..."):
+    # Step 2: Discover courses
+    with status("[bold cyan][2/5][/bold cyan] Researching creator-led courses and cohorts..."):
         logging.info("Starting course discovery...")
         courses = await find_courses(requirement, creators)
         logging.info("Discovered courses: %s", [c.title for c in courses])
-    console.print(f"[green]✓[/green] Discovered courses: {', '.join(c.title for c in courses)}")
 
     if not courses:
         logging.warning("No eligible creator-led courses were found.")
-        console.print("[bold red]No eligible creator-led courses were found.[/bold red]")
+        console.print("  [bold red]✖ [2/5] No eligible creator-led courses were found.[/bold red]")
         raise typer.Exit(code=1)
 
-    with status("Checking sampled public feedback..."):
+    course_names = ", ".join(f"[bold white]{c.title}[/bold white]" for c in courses)
+    console.print(f"  [bold green]✔ [2/5][/bold green] Discovered course candidates: {course_names}")
+
+    # Step 3: Validate reviews
+    with status("[bold cyan][3/5][/bold cyan] Checking public reviews on Reddit..."):
         logging.info("Starting review validation...")
         reviews = await validate_reviews(courses)
         logging.info("Validated reviews: %s", [r.course_title for r in reviews])
-    console.print("[green]✓[/green] Checked public feedback and reviews for candidate courses")
+    console.print("  [bold green]✔ [3/5][/bold green] Validated community feedback and Reddit reviews")
 
-    with status("Ranking course candidates..."):
+    # Step 4: Rank courses
+    with status("[bold cyan][4/5][/bold cyan] Ranking course candidates using weighted rubric..."):
         logging.info("Starting course ranking...")
         rankings = await rank_courses(requirement, courses, reviews)
         logging.info("Ranked course scores: %s", [{r.course_title: r.score} for r in rankings])
-    console.print("[green]✓[/green] Ranked all course candidates")
+    console.print("  [bold green]✔ [4/5][/bold green] Completed course evaluation and ranking")
 
     if not rankings:
         logging.error("Could not rank any valid course candidates.")
-        console.print("[bold red]Could not rank any valid course candidates.[/bold red]")
+        console.print("  [bold red]✖ [4/5] Could not rank any valid course candidates.[/bold red]")
         raise typer.Exit(code=1)
 
     print_rankings(rankings)
@@ -158,7 +264,15 @@ async def _run_pipeline(requirement: UserRequirement) -> None:
         if course.title == selected_ranking.course_title
     )
 
-    with status("Building your roadmap and selecting one video per topic..."):
+    # Extract syllabus for selected top-ranked course after ranking
+    with status("[bold cyan][4.5/5][/bold cyan] Extracting syllabus for top-ranked course..."):
+        logging.info("Extracting syllabus for selected course '%s'...", selected_course.title)
+        selected_course = await extract_course_syllabus(selected_course)
+
+    print_selected_syllabus(selected_course)
+
+    # Step 5: Build roadmap
+    with status("[bold cyan][5/5][/bold cyan] Building personalized roadmap & selecting YouTube resources..."):
         logging.info("Building roadmap and picking topic resources...")
         roadmap = await build_roadmap(
             requirement=requirement,
@@ -166,7 +280,8 @@ async def _run_pipeline(requirement: UserRequirement) -> None:
             ranking=selected_ranking,
         )
         logging.info("Roadmap successfully built: %s", roadmap.title)
-    console.print("[green]✓[/green] Built final roadmap and selected YouTube tutorials")
+    console.print("  [bold green]✔ [5/5][/bold green] Generated week-by-week roadmap and video tutorials")
+    console.print()
 
     markdown = roadmap_to_markdown(roadmap)
 
@@ -181,11 +296,35 @@ async def _run_pipeline(requirement: UserRequirement) -> None:
     )
     logging.info("Saved research JSON to %s", json_path)
 
+    # Display Roadmap in Rich Markdown Panel
+    console.print(Rule("[bold bright_green]Generated Learning Roadmap[/bold bright_green]", style="green"))
     console.print()
-    console.print(markdown)
+    console.print(
+        Panel(
+            Markdown(markdown),
+            box=box.ROUNDED,
+            border_style="bright_cyan",
+            padding=(1, 2),
+        )
+    )
     console.print()
-    console.print(f"[bold green]Saved roadmap:[/bold green] {markdown_path}")
-    console.print(f"[bold green]Saved research JSON:[/bold green] {json_path}")
+
+    # Success Summary Card
+    out_table = Table(show_header=False, box=box.SIMPLE, pad_edge=False)
+    out_table.add_column("Type", style="bold cyan")
+    out_table.add_column("File Path", style="bold green")
+    out_table.add_row("Markdown Roadmap:", str(markdown_path))
+    out_table.add_row("Research Data JSON:", str(json_path))
+
+    console.print(
+        Panel(
+            out_table,
+            title="[bold green]✨ Roadmap Generation Complete![/bold green]",
+            box=box.ROUNDED,
+            border_style="green",
+        )
+    )
+    console.print()
 
 
 @app.command()
@@ -195,12 +334,13 @@ def start() -> None:
 
     from utils.runtime_config import is_configured, set_runtime_config
     if not is_configured():
-        console.print("[bold yellow]OpenAI credentials are not configured![/bold yellow]")
+        render_banner()
+        console.print(Panel("[bold yellow]⚠️ OpenAI Credentials Required[/bold yellow]", box=box.ROUNDED, border_style="yellow"))
         console.print("Please provide OpenAI-compatible endpoint credentials:")
         api_key = typer.prompt("OPENAI_API_KEY", hide_input=True).strip()
         base_url = typer.prompt("OPENAI_BASE_URL", default="https://api.openai.com/v1").strip()
         model_name = typer.prompt("OPENAI_MODEL_NAME", default="gpt-4o").strip()
-        
+
         # Validate endpoint
         import httpx
         url = f"{base_url.rstrip('/')}/chat/completions"
@@ -229,7 +369,8 @@ def start() -> None:
                 raise typer.Exit(code=1)
 
         set_runtime_config(api_key, base_url, model_name)
-        console.print("[green]✓[/green] Credentials validated and saved successfully.")
+        console.print("[bold green]✔ Credentials validated and saved successfully.[/bold green]")
+        console.print()
 
     requirement = ask_requirement()
     logging.info("User requirements: %s", requirement.model_dump_json())
