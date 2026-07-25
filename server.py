@@ -229,20 +229,20 @@ async def generate_learning_roadmap(
     topic: str,
     current_level: str = "beginner",
     target_outcome: str = "Build production-ready projects",
-    weekly_hours: int = 8,
+    weekly_hours: Optional[int] = None,
     preferred_language: str = "English",
 ) -> AsyncGenerator[Union[CustomReasoningStepEvent, str], None]:
-    """Generates a personalized week-by-week learning roadmap for a topic.
+    """Generates a personalized topic-based learning roadmap for a topic.
 
     Args:
         topic: The topic or subject you want to learn (e.g., 'FastAPI', 'Machine Learning').
         current_level: Your current knowledge level (e.g., 'beginner', 'intermediate', 'advanced').
         target_outcome: What outcome you want to achieve (e.g., 'Build production-ready projects', 'Pass an exam').
-        weekly_hours: Number of hours you can dedicate to learning per week.
+        weekly_hours: (Optional) Available learning hours per week.
         preferred_language: Preferred language for learning resources.
 
     Returns:
-        The complete generated week-by-week learning roadmap in markdown format.
+        The complete generated topic-based learning roadmap in markdown format.
     """
     requirement = UserRequirement(
         topic=topic,
@@ -366,8 +366,8 @@ async def generate_learning_roadmap(
             extra_data={
                 "reasoning_steps": [
                     {
-                        "title": "🗺️ Building personalized week-by-week roadmap...",
-                        "reasoning": f"Structuring week-by-week learning roadmap and querying YouTube resources for each topic...",
+                        "title": "🗺️ Building personalized topic-by-topic roadmap...",
+                        "reasoning": f"Structuring topic-by-topic learning roadmap and querying YouTube resources for each topic...",
                         "action": "Build roadmap",
                         "result": "In progress",
                     }
@@ -418,9 +418,9 @@ from agno.db.sqlite import SqliteDb
 roadmap_agent = build_agent(
     name="pathy-roadmap-agent",
     instructions=[
-        "You are Pathy, a friendly learning assistant that helps users build custom, personalized week-by-week roadmaps.",
+        "You are Pathy, a friendly learning assistant that helps users build custom, personalized topic-based roadmaps.",
         "Your primary capability is generating custom roadmaps using the `generate_learning_roadmap` tool.",
-        "When the user asks for a roadmap or wants to learn something, ask clarifying questions if they haven't provided details like their current level, target outcome, weekly hours, or language preference.",
+        "When the user asks for a roadmap or wants to learn something, ask clarifying questions if they haven't provided details like their current level, target outcome, or language preference.",
         "If you have enough details, invoke the `generate_learning_roadmap` tool with the user's requirements.",
         "Once the tool returns the markdown roadmap, display the entire roadmap to the user. Do not shorten or truncate it.",
     ],

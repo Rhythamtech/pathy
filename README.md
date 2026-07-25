@@ -1,6 +1,6 @@
 # Pathy-RoadMap-AI
 
-A CLI tool that builds hyper-personalized, evidence-backed learning roadmaps. Give it a topic, and it will dynamically source real YouTube creators, find their actual course offerings, validate reviews from public forums, rank options using a weighted rubric, and construct a week-by-week roadmap complete with curated YouTube tutorials.
+A CLI tool that builds hyper-personalized, evidence-backed learning roadmaps. Give it a topic, and it will dynamically source real YouTube creators, find their actual course offerings, validate reviews from public forums, rank options using a weighted rubric, and construct a topic-by-topic roadmap complete with curated YouTube tutorials.
 
 ---
 
@@ -12,7 +12,7 @@ Traditional roadmap generators usually produce generic, static outlines. Pathy R
 *   **Zero Marketplace Spam:** Filters out generic marketplaces (Udemy, DataCamp, Coursera) to surface creator-led cohorts and official landing pages.
 *   **Independent Review Validation:** Runs independent searches (e.g., Reddit) to verify course sentiment and protect from marketing hype.
 *   **Multi-Dimensional Rubric Ranking:** Ranks courses using a weighted scoring rubric (Relevance 30%, Curriculum Depth 20%, Independent Feedback 20%, Creator Credibility 15%, Recency 10%, Value 5%).
-*   **Double-Loop Resource Selection:** Selects the course syllabus spine first, then concurrently searches for and maps exactly one relevant YouTube tutorial to each weekly topic.
+*   **Double-Loop Resource Selection:** Selects the course syllabus spine first, then concurrently searches for and maps exactly one relevant YouTube tutorial to each topic module.
 
 ---
 
@@ -25,10 +25,10 @@ User Input
   -> cli.py: ask_requirement()
   -> creators.py: Creator Discovery Agent (YouTube Search)
   -> courses.py: Course Research Agent (Extract Landing Page URLs)
-  -> Jina Reader: Read Course Syllabi
+  -> TinyFish Fetch: Read Course Syllabi
   -> reviews.py: Review Validation Agent (Reddit Sentiment Search)
   -> ranking.py: Course Ranking Agent (Weighted Scoring)
-  -> roadmap.py: Roadmap Planning Agent (Draft Weeks Spine)
+  -> roadmap.py: Roadmap Planning Agent (Draft Topics Spine)
   -> resources.py: YouTube Resource Selector (Concurrent Tutorial Search)
   -> Final Markdown + JSON Outputs
 ```
@@ -61,7 +61,7 @@ Required environment variables:
 OPENAI_API_KEY=your_openai_compatible_api_key
 OPENAI_BASE_URL=https://api.openai.com/v1  # or your custom provider
 OPENAI_MODEL_NAME=gpt-4o                    # or your preferred model
-JINA_AI_KEY=your_jina_ai_key                # Required for web search & page content parsing
+TINYFISH_API_KEY=your_tinyfish_api_key        # Required for web search fallback & page content parsing
 ```
 
 ---

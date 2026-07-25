@@ -14,7 +14,7 @@ with patch.dict(
         "OPENAI_API_KEY": "test-key",
         "OPENAI_BASE_URL": "http://localhost",
         "OPENAI_MODEL_NAME": "test-model",
-        "JINA_AI_KEY": "test-jina",
+        "TINYFISH_API_KEY": "test-tinyfish",
     },
 ):
     from cli import roadmap_to_markdown, print_rankings, print_selected_syllabus, _run_pipeline
@@ -106,12 +106,12 @@ class TestRoadmapToMarkdown:
         assert "## Selected Course" in md
         assert "[Best Python Course](https://example.com/course)" in md
 
-    def test_weekly_plan_section(self):
+    def test_topic_plan_section(self):
         md = roadmap_to_markdown(_roadmap(num_weeks=3))
-        assert "## Weekly Plan" in md
-        assert "### Week 1:" in md
-        assert "### Week 2:" in md
-        assert "### Week 3:" in md
+        assert "## Topic-by-Topic Roadmap" in md
+        assert "### Topic 1:" in md
+        assert "### Topic 2:" in md
+        assert "### Topic 3:" in md
 
     def test_week_contains_all_fields(self):
         md = roadmap_to_markdown(_roadmap(num_weeks=1))
@@ -133,8 +133,8 @@ class TestRoadmapToMarkdown:
     def test_zero_weeks(self):
         rm = _roadmap(num_weeks=0)
         md = roadmap_to_markdown(rm)
-        assert "## Weekly Plan" in md
-        assert "### Week" not in md
+        assert "## Topic-by-Topic Roadmap" in md
+        assert "### Topic" not in md
 
 
 # ---------------------------------------------------------------------------

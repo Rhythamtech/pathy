@@ -15,7 +15,7 @@ with patch.dict(
         "OPENAI_API_KEY": "test-key",
         "OPENAI_BASE_URL": "http://localhost",
         "OPENAI_MODEL_NAME": "test-model",
-        "JINA_AI_KEY": "test-jina",
+        "TINYFISH_API_KEY": "test-tinyfish",
     },
 ):
     from agents.base import _extract_json, response_content

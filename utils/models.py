@@ -5,7 +5,7 @@ class UserRequirement(BaseModel):
     topic: str
     current_level: str
     target_outcome: str
-    weekly_hours: int
+    weekly_hours: int | None = None
     preferred_language: str = "English"
 
 
@@ -79,14 +79,25 @@ class TopicResource(BaseModel):
     selection_reason: str
 
 
-class RoadmapWeek(BaseModel):
-    week: int
+class RoadmapTopic(BaseModel):
+    topic_number: int = Field(default=1, alias="week")
     topic: str
     learning_goal: str
     primary_course_focus: str
     youtube_resource: TopicResource
     practical_work: str
     completion_criteria: str
+
+    model_config = {
+        "populate_by_name": True,
+    }
+
+    @property
+    def week(self) -> int:
+        return self.topic_number
+
+# Backward compatibility alias
+RoadmapWeek = RoadmapTopic
 
 
 class FinalRoadmap(BaseModel):
@@ -95,7 +106,15 @@ class FinalRoadmap(BaseModel):
     selected_course_url: str
     selected_course_reason: str
     evidence_note: str
-    weeks: list[RoadmapWeek]
+    topics: list[RoadmapTopic] = Field(default_factory=list, alias="weeks")
+
+    model_config = {
+        "populate_by_name": True,
+    }
+
+    @property
+    def weeks(self) -> list[RoadmapTopic]:
+        return self.topics
 
 
 
@@ -121,8 +140,19 @@ class RankedCourseList(BaseModel):
     rankings: list[RankedCourse]
 
 
-class RoadmapWeekList(BaseModel):
-    weeks: list[RoadmapWeek]
+class RoadmapTopicList(BaseModel):
+    topics: list[RoadmapTopic] = Field(default_factory=list, alias="weeks")
+
+    model_config = {
+        "populate_by_name": True,
+    }
+
+    @property
+    def weeks(self) -> list[RoadmapTopic]:
+        return self.topics
+
+# Backward compatibility alias
+RoadmapWeekList = RoadmapTopicList
 
 
 class CourseURLList(BaseModel):

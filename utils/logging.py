@@ -13,10 +13,12 @@ class RealtimeFileHandler(logging.FileHandler):
 
 def setup_logging(
     log_file: str = "logs/production.log",
-    log_level: int = logging.INFO
+    log_level: int = logging.INFO,
+    console_level: int = logging.WARNING,
 ) -> None:
     """
     Configures application-wide logging to write to a log file in real-time.
+    Console logs are minimized to WARNING and above to keep UI output clean.
     """
     log_path = Path(log_file)
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -42,10 +44,10 @@ def setup_logging(
     file_handler.setLevel(log_level)
     root_logger.addHandler(file_handler)
 
-    # Clean, reduced console handler
+    # Clean, minimized console handler
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(console_formatter)
-    console_handler.setLevel(log_level)
+    console_handler.setLevel(console_level)
     root_logger.addHandler(console_handler)
 
     # Quiet noisy third-party loggers in terminal

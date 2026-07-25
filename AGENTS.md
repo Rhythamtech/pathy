@@ -1,6 +1,6 @@
 # Pathy-RoadMap-AI
 
-CLI tool that builds personalized learning roadmaps. Takes a topic, finds YouTube creators → their courses → community reviews → ranks them → generates a week-by-week roadmap with YouTube resources.
+CLI tool that builds personalized learning roadmaps. Takes a topic, finds YouTube creators → their courses → community reviews → ranks them → generates a topic-by-topic roadmap with YouTube resources.
 
 ## Commands
 
@@ -17,7 +17,7 @@ uv run pytest                 # run tests (none exist yet — only __init__.py)
 - Python 3.12, package manager is `uv`
 - `.env` is required (gitignored). Copy `.env.example` and fill in:
   - `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL_NAME` — any OpenAI-compatible API
-  - `JINA_AI_KEY` — used for web search via `s.jina.ai` and page reading via `r.jina.ai`
+  - `TINYFISH_API_KEY` — used for web search fallback and page reading via `tinyfish`
   - `NEXT_PUBLIC_API_URL` — (Optional) public URL/IP of the backend (e.g. `http://<your-server-ip>:7777`) for building production frontend container.
 - `DATABASE_URL` and `REDIS_URL` in `.env.example` are **not used** in code
 
@@ -29,7 +29,7 @@ cli.py:start() → ask_requirement() → _run_pipeline()
   → find_courses()        (agents/courses.py)   — YouTube→page URLs→LLM → course candidates
   → validate_reviews()    (agents/reviews.py)   — Reddit search → LLM → review evidence
   → rank_courses()        (agents/ranking.py)   — LLM scores courses (weighted rubric)
-  → build_roadmap()       (agents/roadmap.py)   — LLM plans weeks → concurrent YouTube resource selection
+  → build_roadmap()       (agents/roadmap.py)   — LLM plans topics → concurrent YouTube resource selection
 
 server.py (FastAPI / AgentOS)
   → POST /api/generate   — direct REST API running the pipeline above
@@ -54,7 +54,7 @@ Output lands in `output/` as `.md` + `.json`. Logs go to `logs/production.log` (
 
 ## Conventions
 
-- Web search uses Jina AI (`s.jina.ai`), YouTube search uses `youtube-search`, page reading uses Jina Reader (`r.jina.ai`)
+- Web search uses SearXNG / TinyFish, YouTube search uses `youtube-search`, page reading uses TinyFish (`tinyfish`)
 - Course search explicitly **excludes** Udemy, DataCamp, Coursera, generic marketplaces
 - Agent output schemas use wrapper types (`CreatorList`, `CourseCandidateList`, etc.) not bare lists — pydantic validation
 - `save_markdown()` auto-creates `output/` dir

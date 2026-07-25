@@ -177,31 +177,31 @@ def roadmap_to_markdown(roadmap: FinalRoadmap) -> str:
         "",
         f"> {roadmap.evidence_note}",
         "",
-        "## Weekly Plan",
+        "## Topic-by-Topic Roadmap",
         "",
     ]
 
-    for week in roadmap.weeks:
+    for topic in roadmap.topics:
         lines.extend(
             [
-                f"### Week {week.week}: {week.topic}",
+                f"### Topic {topic.topic_number}: {topic.topic}",
                 "",
-                f"**Goal:** {week.learning_goal}",
+                f"**Goal:** {topic.learning_goal}",
                 "",
-                f"**Primary course focus:** {week.primary_course_focus}",
+                f"**Primary course focus:** {topic.primary_course_focus}",
                 "",
                 (
                     f"**One YouTube resource:** "
-                    f"[{week.youtube_resource.video_title}]"
-                    f"({week.youtube_resource.video_url}) "
-                    f"by {week.youtube_resource.creator}"
+                    f"[{topic.youtube_resource.video_title}]"
+                    f"({topic.youtube_resource.video_url}) "
+                    f"by {topic.youtube_resource.creator}"
                 ),
                 "",
-                f"**Why this resource:** {week.youtube_resource.selection_reason}",
+                f"**Why this resource:** {topic.youtube_resource.selection_reason}",
                 "",
-                f"**Practical work:** {week.practical_work}",
+                f"**Practical work:** {topic.practical_work}",
                 "",
-                f"**Done when:** {week.completion_criteria}",
+                f"**Done when:** {topic.completion_criteria}",
                 "",
             ]
         )
