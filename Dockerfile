@@ -1,44 +1,60 @@
-FROM ghcr.io/astral-sh/uv:python3.12-alpine AS builder
+# ============================================================
+# Stage 1: Build the React / Vite frontend
+# ============================================================
+FROM node:22-alpine AS frontend-builder
 
-WORKDIR /app
+WORKDIR /app/frontend
 
-# Copy dependency definition files
-COPY pyproject.toml uv.lock ./
+COPY frontend/package*.json ./
+RUN npm ci
 
-# Install python dependencies using uv
+COPY frontend/ ./
+# Production build — VITE_API_URL is empty → same-origin calls to FastAPI
+RUN npm run build
+
+# ============================================================
+# Stage 2: Install Python dependencies with uv
+# ============================================================
+FROM ghcr.io/astral-sh/uv:python3.12-alpine AS python-deps
+
+WORKDIR /app/backend
+
+COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
-# Final runtime image
-FROM python:3.12-alpine
+# ============================================================
+# Stage 3: Final single-container runtime image
+# ============================================================
+FROM python:3.12-alpine AS runtime
 
-# Create a non-root user and setup directory permissions
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
- && mkdir /app && chown appuser:appgroup /app
+# Non-root user
+RUN addgroup -S app && adduser -S app -G app \
+ && mkdir -p /app/backend \
+ && chown -R app:app /app
 
-WORKDIR /app
+WORKDIR /app/backend
 
-# Copy virtualenv and application files with ownership set to non-root user
-COPY --from=builder --chown=appuser:appgroup /app/.venv /app/.venv
-COPY --chown=appuser:appgroup . /app
+# Copy Python virtualenv
+COPY --from=python-deps --chown=app:app /app/backend/.venv /app/backend/.venv
 
-# Enable virtual environment
-ENV PATH="/app/.venv/bin:$PATH"
+# Copy backend source
+COPY --chown=app:app backend/ /app/backend/
+
+# Copy compiled React SPA into backend/static/
+COPY --from=frontend-builder --chown=app:app /app/frontend/dist /app/backend/static
+
+ENV PATH="/app/backend/.venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1
-
-# Expose backend port
-EXPOSE 7777
-
-# Set default env variables for Docker
 ENV HOST=0.0.0.0
 ENV PORT=7777
 ENV DEBUG=false
 
-# Switch to non-root user
-USER appuser
+EXPOSE 7777
 
-# Healthcheck to verify the server status
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+USER app
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:7777/status || exit 1
 
 CMD ["python", "server.py"]

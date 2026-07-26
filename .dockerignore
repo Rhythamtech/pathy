@@ -1,16 +1,22 @@
+# Root build context ignores
 .git
 .github
-.venv
-.pytest_cache
-__pycache__
-*.pyc
-*.pyo
-*.pyd
-logs/
-output/
-*.db
-sessions.db
-agentui/
 .DS_Store
-.env
-.env.*
+
+# Python artifacts
+backend/.venv
+backend/__pycache__
+backend/.pytest_cache
+backend/**/*.pyc
+backend/**/*.pyo
+backend/logs/
+backend/output/
+backend/sessions.db
+backend/.env
+backend/.env.*
+
+# Frontend artifacts (built separately in Docker)
+frontend/node_modules
+frontend/dist
+frontend/.env
+frontend/.env.*

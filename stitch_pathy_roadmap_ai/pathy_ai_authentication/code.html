@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Pathy AI | Secure Authentication</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary": "#4c2614",
+                        "on-tertiary-container": "#fffaff",
+                        "background": "#050505",
+                        "on-tertiary-fixed": "#331203",
+                        "on-surface": "#e5e2e1",
+                        "on-tertiary-fixed-variant": "#673c28",
+                        "tertiary-fixed": "#ffdbcd",
+                        "primary-container": "#d43d17",
+                        "tertiary": "#f7b89e",
+                        "inverse-primary": "#b52700",
+                        "surface-container-high": "#2a2a2a",
+                        "surface-container-highest": "#353534",
+                        "secondary-container": "#c55002",
+                        "on-primary-fixed-variant": "#8a1c00",
+                        "inverse-surface": "#e5e2e1",
+                        "surface-container-lowest": "#0e0e0e",
+                        "primary-fixed-dim": "#ffb4a2",
+                        "on-secondary": "#571f00",
+                        "secondary-fixed-dim": "#ffb694",
+                        "error-container": "#93000a",
+                        "surface": "#131313",
+                        "on-surface-variant": "#e3beb6",
+                        "border-muted": "#27272A",
+                        "surface-variant": "#353534",
+                        "on-secondary-fixed": "#351000",
+                        "tertiary-fixed-dim": "#f7b89e",
+                        "error": "#ffb4ab",
+                        "on-primary-fixed": "#3c0700",
+                        "surface-dim": "#131313",
+                        "on-secondary-fixed-variant": "#7b2f00",
+                        "on-background": "#e5e2e1",
+                        "surface-tint": "#ffb4a2",
+                        "primary-fixed": "#ffdad2",
+                        "text-muted": "#A1A1AA",
+                        "outline": "#aa8981",
+                        "inverse-on-surface": "#313030",
+                        "primary": "#ffb4a2",
+                        "on-error": "#690005",
+                        "secondary": "#ffb694",
+                        "surface-dark": "#0A0A0C",
+                        "on-error-container": "#ffdad6",
+                        "tertiary-container": "#9b6851",
+                        "on-primary": "#621100",
+                        "on-primary-container": "#fffafa",
+                        "surface-container": "#201f1f",
+                        "outline-variant": "#5b403a",
+                        "surface-container-low": "#1c1b1b",
+                        "surface-bright": "#3a3939",
+                        "on-secondary-container": "#fffbff",
+                        "secondary-fixed": "#ffdbcc"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "aether": "19px",
+                        "control": "18px",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "section-padding": "80px",
+                        "gap": "16px",
+                        "base": "8px",
+                        "container-max": "1280px",
+                        "card-padding": "24px"
+                    },
+                    "fontFamily": {
+                        "display-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-mono": ["JetBrains Mono"],
+                        "label-mono-sm": ["JetBrains Mono"]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: #050505;
+            color: #e5e2e1;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .aether-card {
+            background: #0A0A0C;
+            border: 1px solid #27272A;
+            border-radius: 19px;
+            box-shadow: 0px 4px 24px rgba(60, 25, 8, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        .glow-button:hover {
+            box-shadow: 0px 0px 20px rgba(212, 61, 23, 0.4);
+        }
+
+        .input-gradient-border:focus-within {
+            border-color: #D43D17;
+            box-shadow: 0 0 0 1px #D43D17;
+        }
+
+        .glass-panel {
+            background: rgba(10, 10, 12, 0.8);
+            backdrop-filter: blur(12px);
+            border-right: 1px solid rgba(39, 39, 42, 0.5);
+        }
+
+        /* Material Symbols Fill override */
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        .filled-icon {
+            font-variation-settings: 'FILL' 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+<!-- Ambient Background Shader -->
+
+<div class="relative z-10 w-full max-w-[1100px] flex flex-col md:flex-row aether-card overflow-hidden min-h-[700px]">
+<!-- Left Side: Narrative/Brand -->
+<div class="hidden md:flex w-5/12 bg-surface-dark relative flex-col justify-between p-12 overflow-hidden">
+<div class="relative z-20">
+<div class="flex items-center gap-2 mb-12">
+<div class="w-8 h-8 bg-primary-container rounded-sm flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary-container text-[20px]" style="font-variation-settings: 'FILL' 1;">account_tree</span>
+</div>
+<span class="font-headline-md text-headline-md font-bold text-primary tracking-tighter">Pathy</span>
+</div>
+<div class="space-y-6">
+<span class="font-label-mono text-label-mono text-primary uppercase tracking-[0.2em]">Agentic Pipeline V1.0</span>
+<h1 class="font-display-lg text-[48px] leading-tight text-on-surface font-medium">Construct your <span class="text-primary">evidence-based</span> future.</h1>
+<p class="font-body-md text-body-md text-text-muted max-w-sm">Access the high-fidelity laboratory for educational pathway construction and automated agentic validation.</p>
+</div>
+</div>
+<div class="relative z-20 space-y-4">
+<div class="flex items-center gap-4 p-4 rounded-xl border border-border-muted bg-background/40 backdrop-blur-sm">
+<div class="w-10 h-10 rounded-full flex items-center justify-center bg-tertiary/10 border border-tertiary/20">
+<span class="material-symbols-outlined text-tertiary" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<div>
+<div class="font-label-mono-sm text-label-mono-sm text-on-surface-variant uppercase">System Status</div>
+<div class="font-body-md text-body-md text-on-surface font-medium">Core Engine Online</div>
+</div>
+</div>
+</div>
+<!-- Absolute Visual Decoration -->
+<div class="absolute -bottom-20 -left-20 w-80 h-80 bg-primary/10 rounded-full blur-[100px]"></div>
+</div>
+<!-- Right Side: Auth Forms -->
+<div class="flex-1 bg-surface-container-lowest p-8 md:p-16 flex flex-col justify-center">
+<!-- Logo for Mobile -->
+<div class="flex md:hidden items-center gap-2 mb-8">
+<div class="w-8 h-8 bg-primary-container rounded-sm flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary-container text-[20px]">account_tree</span>
+</div>
+<span class="font-headline-md text-headline-md font-bold text-primary tracking-tighter">Pathy</span>
+</div>
+<div class="max-w-[420px] mx-auto w-full transition-all duration-500 transform" id="auth-container">
+<!-- Toggle Tab -->
+<div class="flex p-1 bg-background border border-border-muted rounded-control mb-10 w-fit">
+<button class="px-6 py-2 rounded-[14px] font-label-mono text-label-mono transition-all bg-primary-container text-on-primary-container" id="signin-tab" onclick="toggleAuth('signin')">LOG IN</button>
+<button class="px-6 py-2 rounded-[14px] font-label-mono text-label-mono transition-all text-text-muted hover:text-on-surface" id="signup-tab" onclick="toggleAuth('signup')">SIGN UP</button>
+</div>
+<!-- Sign In Flow -->
+<div class="space-y-8 block" id="signin-flow">
+<div class="space-y-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">Welcome back</h2>
+<p class="font-body-md text-body-md text-text-muted">Enter your terminal credentials to continue.</p>
+</div>
+<!-- Social Auth -->
+<div class="grid grid-cols-2 gap-4">
+<button class="flex items-center justify-center gap-3 py-3 border border-border-muted rounded-control bg-background hover:bg-surface-variant transition-colors group">
+<span class="material-symbols-outlined text-[20px] text-text-muted group-hover:text-on-surface">fingerprint</span>
+<span class="font-label-mono text-label-mono text-on-surface">Passkey</span>
+</button>
+<button class="flex items-center justify-center gap-3 py-3 border border-border-muted rounded-control bg-background hover:bg-surface-variant transition-colors group">
+<span class="material-symbols-outlined text-[20px] text-text-muted group-hover:text-on-surface">language</span>
+<span class="font-label-mono text-label-mono text-on-surface">Google</span>
+</button>
+</div>
+<div class="flex items-center gap-4">
+<div class="h-[1px] flex-1 bg-border-muted"></div>
+<span class="font-label-mono-sm text-label-mono-sm text-text-muted">OR EMAIL</span>
+<div class="h-[1px] flex-1 bg-border-muted"></div>
+</div>
+<form class="space-y-4">
+<div class="space-y-1.5">
+<label class="font-label-mono text-label-mono text-text-muted ml-1">TERMINAL_ID</label>
+<input class="w-full bg-background border border-border-muted rounded-control px-4 py-3 text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all" placeholder="email@pathy.ai" type="email"/>
+</div>
+<div class="space-y-1.5">
+<div class="flex justify-between items-center px-1">
+<label class="font-label-mono text-label-mono text-text-muted">ACCESS_CODE</label>
+<a class="font-label-mono-sm text-label-mono-sm text-primary hover:underline" href="#">RECOVER</a>
+</div>
+<input class="w-full bg-background border border-border-muted rounded-control px-4 py-3 text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all" placeholder="••••••••" type="password"/>
+</div>
+<button class="w-full py-4 bg-primary-container text-on-primary-container font-headline-md text-headline-md font-bold rounded-control glow-button transition-all transform active:scale-[0.98] mt-4" type="button">
+                            INITIALIZE_SESSION
+                        </button>
+</form>
+</div>
+<!-- Sign Up Flow (Hidden by default) -->
+<div class="space-y-8 hidden opacity-0 translate-y-4" id="signup-flow">
+<div class="space-y-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">Create account</h2>
+<p class="font-body-md text-body-md text-text-muted">Join the agentic pipeline ecosystem.</p>
+</div>
+<form class="space-y-4">
+<div class="grid grid-cols-2 gap-4">
+<div class="space-y-1.5">
+<label class="font-label-mono text-label-mono text-text-muted ml-1">FIRST_NAME</label>
+<input class="w-full bg-background border border-border-muted rounded-control px-4 py-3 text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="John" type="text"/>
+</div>
+<div class="space-y-1.5">
+<label class="font-label-mono text-label-mono text-text-muted ml-1">LAST_NAME</label>
+<input class="w-full bg-background border border-border-muted rounded-control px-4 py-3 text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="Doe" type="text"/>
+</div>
+</div>
+<div class="space-y-1.5">
+<label class="font-label-mono text-label-mono text-text-muted ml-1">EMAIL_ADDRESS</label>
+<input class="w-full bg-background border border-border-muted rounded-control px-4 py-3 text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="name@company.com" type="email"/>
+</div>
+<div class="space-y-1.5">
+<label class="font-label-mono text-label-mono text-text-muted ml-1">SECURE_PWD</label>
+<input class="w-full bg-background border border-border-muted rounded-control px-4 py-3 text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="Min. 12 characters" type="password"/>
+</div>
+<div class="flex items-start gap-3 py-2">
+<input class="mt-1 rounded bg-background border-border-muted text-primary-container focus:ring-primary-container" type="checkbox"/>
+<p class="font-body-md text-sm text-text-muted leading-tight">
+                                I agree to the <a class="text-on-surface underline" href="#">Terms of Protocol</a> and <a class="text-on-surface underline" href="#">Evidence-Based Learning Policy</a>.
+                            </p>
+</div>
+<button class="w-full py-4 bg-primary-container text-on-primary-container font-headline-md text-headline-md font-bold rounded-control glow-button transition-all transform active:scale-[0.98] mt-2" type="button">
+                            GENERATE_ACCOUNT
+                        </button>
+</form>
+<div class="flex items-center gap-4">
+<div class="h-[1px] flex-1 bg-border-muted"></div>
+<span class="font-label-mono-sm text-label-mono-sm text-text-muted">OR USE SOCIAL</span>
+<div class="h-[1px] flex-1 bg-border-muted"></div>
+</div>
+<div class="grid grid-cols-3 gap-4">
+<button class="flex items-center justify-center py-3 border border-border-muted rounded-control bg-background hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[20px] text-text-muted">language</span>
+</button>
+<button class="flex items-center justify-center py-3 border border-border-muted rounded-control bg-background hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[20px] text-text-muted">terminal</span>
+</button>
+<button class="flex items-center justify-center py-3 border border-border-muted rounded-control bg-background hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[20px] text-text-muted">shield</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Footer Meta -->
+<div class="mt-16 text-center">
+<p class="font-label-mono-sm text-label-mono-sm text-text-muted tracking-widest uppercase">
+                    © 2024 PATHY AI. AGENTIC PIPELINE V1.0. EVIDENCE-BASED LEARNING.
+                </p>
+</div>
+</div>
+</div>
+<!-- Security Badges Floating -->
+<div class="fixed bottom-8 right-8 hidden lg:flex flex-col gap-3">
+<div class="flex items-center gap-3 bg-surface-dark border border-border-muted px-4 py-2 rounded-full">
+<span class="material-symbols-outlined text-primary text-[16px]">lock</span>
+<span class="font-label-mono-sm text-label-mono-sm">256-BIT ENCRYPTION</span>
+</div>
+<div class="flex items-center gap-3 bg-surface-dark border border-border-muted px-4 py-2 rounded-full">
+<span class="material-symbols-outlined text-primary text-[16px]">verified_user</span>
+<span class="font-label-mono-sm text-label-mono-sm">SOC2 TYPE II COMPLIANT</span>
+</div>
+</div>
+<script>
+        function toggleAuth(type) {
+            const signinFlow = document.getElementById('signin-flow');
+            const signupFlow = document.getElementById('signup-flow');
+            const signinTab = document.getElementById('signin-tab');
+            const signupTab = document.getElementById('signup-tab');
+
+            if (type === 'signup') {
+                // Transition Sign In Out
+                signinFlow.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => {
+                    signinFlow.classList.add('hidden');
+                    signupFlow.classList.remove('hidden');
+                    // Force reflow
+                    signupFlow.offsetHeight; 
+                    signupFlow.classList.remove('opacity-0', 'translate-y-4');
+                    signupFlow.classList.add('opacity-100', 'translate-y-0');
+                }, 300);
+
+                // Update Tabs
+                signinTab.classList.remove('bg-primary-container', 'text-on-primary-container');
+                signinTab.classList.add('text-text-muted');
+                signupTab.classList.add('bg-primary-container', 'text-on-primary-container');
+                signupTab.classList.remove('text-text-muted');
+            } else {
+                // Transition Sign Up Out
+                signupFlow.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => {
+                    signupFlow.classList.add('hidden');
+                    signinFlow.classList.remove('hidden');
+                    // Force reflow
+                    signinFlow.offsetHeight;
+                    signinFlow.classList.remove('opacity-0', 'translate-y-4');
+                    signinFlow.classList.add('opacity-100', 'translate-y-0');
+                }, 300);
+
+                // Update Tabs
+                signupTab.classList.remove('bg-primary-container', 'text-on-primary-container');
+                signupTab.classList.add('text-text-muted');
+                signinTab.classList.add('bg-primary-container', 'text-on-primary-container');
+                signinTab.classList.remove('text-text-muted');
+            }
+        }
+
+        // Mouse parallax effect for the aether card
+        document.addEventListener('mousemove', (e) => {
+            const card = document.querySelector('.aether-card');
+            const xAxis = (window.innerWidth / 2 - e.pageX) / 50;
+            const yAxis = (window.innerHeight / 2 - e.pageY) / 50;
+            card.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+        });
+
+        // Clear focus on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.activeElement.blur();
+            }
+        });
+    </script>
+</body></html>
