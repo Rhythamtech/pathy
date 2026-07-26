@@ -1,4 +1,5 @@
 import type { UserRequirement, UserSession } from "../types";
+import { getSettings } from "./mock/settings";
 
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:7777";
 
@@ -75,7 +76,7 @@ export async function ensureAuthToken(): Promise<string | null> {
   try {
     const loginRes = await apiSignin("sample@mail.com", "password123");
     if (loginRes) return localStorage.getItem("pathy_token");
-    const signupRes = await apiSignup("Aether User", "sample@mail.com", "password123");
+    const signupRes = await apiSignup("Pathy User", "sample@mail.com", "password123");
     if (signupRes) return localStorage.getItem("pathy_token");
   } catch {}
 
@@ -114,6 +115,12 @@ export async function apiGenerateStream(
   onEvent: (event: any) => void
 ): Promise<void> {
   const token = await ensureAuthToken();
+  const settings = getSettings();
+  if (settings?.llm?.api_key && settings?.llm?.api_key.length >= 8) {
+    try {
+      await apiSetConfig(settings.llm.api_key, settings.llm.base_url, settings.llm.model_name);
+    } catch {}
+  }
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };

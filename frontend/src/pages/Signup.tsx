@@ -64,7 +64,7 @@ export const Signup: React.FC = () => {
             </div>
             <div className="flex flex-col leading-tight">
               <span className="font-mono text-base font-extrabold text-foreground">
-                AETHER PIPELINE
+                PATHY PIPELINE
               </span>
               <span className="text-[10px] font-mono tracking-widest text-muted-foreground uppercase">
                 PATHY ROADMAP AI
@@ -102,7 +102,7 @@ export const Signup: React.FC = () => {
           </div>
 
           <p className="text-xs font-mono text-muted-foreground z-10">
-            Aether Pipeline System • FastAPI + AgentOS Compatible
+            Pathy Pipeline System • FastAPI + AgentOS Compatible
           </p>
         </div>
 
@@ -111,7 +111,7 @@ export const Signup: React.FC = () => {
             <div className="space-y-1">
               <h3 className="text-2xl font-bold text-foreground">Create your account</h3>
               <p className="text-xs text-muted-foreground">
-                Join Aether Pipeline to build personalized engineering learning paths.
+                Join Pathy Pipeline to build personalized engineering learning paths.
               </p>
             </div>
 

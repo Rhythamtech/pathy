@@ -7,7 +7,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlmodel import Session, select
 from utils.database import User, get_session
 
-SECRET_KEY = os.getenv("NEXTAUTH_SECRET", "pathy-super-secret-key-2026")
+SECRET_KEY = os.getenv("NEXTAUTH_SECRET", "pathy-super-secret-key-2026-production-32bytes")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 7 days
 

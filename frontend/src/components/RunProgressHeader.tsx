@@ -46,7 +46,7 @@ export const RunProgressHeader: React.FC<RunProgressHeaderProps> = ({ run, onRet
               <Activity className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-xl font-bold text-foreground font-sans tracking-tight">
-              Aether Research Pipeline
+              Pathy Research Pipeline
             </h2>
             <Badge className={`font-mono text-xs ${statusColors[run.status]}`}>
               {run.status.toUpperCase()}

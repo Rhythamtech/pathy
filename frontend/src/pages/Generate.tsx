@@ -43,7 +43,7 @@ export const Generate: React.FC = () => {
     <div className="space-y-6 font-sans">
       <PageHeader
         title="Define Learning Pathway Goal"
-        subtitle="Provide your target topic and skill level. The Aether AI pipeline will research YouTube creators, aggregate Reddit reviews, and rank top courses."
+        subtitle="Provide your target topic and skill level. The Pathy AI pipeline will research YouTube creators, aggregate Reddit reviews, and rank top courses."
         badgeText="Step 1 of 3"
       />
 

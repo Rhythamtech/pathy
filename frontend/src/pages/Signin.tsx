@@ -57,7 +57,7 @@ export const Signin: React.FC = () => {
             </div>
             <div className="flex flex-col leading-tight">
               <span className="font-mono text-base font-extrabold text-foreground">
-                AETHER PIPELINE
+                PATHY PIPELINE
               </span>
               <span className="text-[10px] font-mono tracking-widest text-muted-foreground uppercase">
                 ROADMAP AI ENGINE

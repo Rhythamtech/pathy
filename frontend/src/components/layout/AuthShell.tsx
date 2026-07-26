@@ -31,30 +31,30 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
   const getBreadcrumbs = () => {
     const p = location.pathname;
     if (p === "/app" || p === "/app/generate") {
-      return [{ label: "Aether", href: "/app/generate" }, { label: "Define Learning Goal" }];
+      return [{ label: "Pathy", href: "/app/generate" }, { label: "Define Learning Goal" }];
     }
     if (p.startsWith("/app/run/")) {
       const runId = p.split("/")[3] || "active";
       return [
-        { label: "Aether", href: "/app/generate" },
+        { label: "Pathy", href: "/app/generate" },
         { label: "Research Pipeline", href: "/app/generate" },
         { label: `Run #${runId.slice(-6)}` },
       ];
     }
     if (p.startsWith("/app/roadmap/")) {
       return [
-        { label: "Aether", href: "/app/generate" },
+        { label: "Pathy", href: "/app/generate" },
         { label: "My Roadmaps", href: "/app/roadmaps" },
         { label: "Roadmap Detail" },
       ];
     }
     if (p.startsWith("/app/roadmaps")) {
-      return [{ label: "Aether", href: "/app/generate" }, { label: "My Roadmaps" }];
+      return [{ label: "Pathy", href: "/app/generate" }, { label: "My Roadmaps" }];
     }
     if (p.startsWith("/app/settings")) {
-      return [{ label: "Aether", href: "/app/generate" }, { label: "Settings" }];
+      return [{ label: "Pathy", href: "/app/generate" }, { label: "Settings" }];
     }
-    return [{ label: "Aether", href: "/app/generate" }];
+    return [{ label: "Pathy", href: "/app/generate" }];
   };
 
   const breadcrumbs = getBreadcrumbs();
@@ -74,7 +74,7 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
         <Sheet
           isOpen={mobileSheetOpen}
           onClose={() => setMobileSheetOpen(false)}
-          title="AETHER PIPELINE"
+          title="PATHY PIPELINE"
         >
           <AppSidebar onNavigateMobile={() => setMobileSheetOpen(false)} />
         </Sheet>

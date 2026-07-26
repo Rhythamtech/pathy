@@ -79,12 +79,9 @@ Why it won:
     draft_topics = roadmap_topic_list.topics
     logging.info("Drafted roadmap with %d topics.", len(draft_topics))
 
-    print_planned_syllabus(draft_topics, selected_course.title)
-
     # Select YouTube resources for all topics concurrently
     async def _select_resource(topic_item: RoadmapTopic):
         logging.info("Selecting YouTube resource for Topic %d topic: '%s'", topic_item.topic_number, topic_item.topic)
-        console.print(f"[dim]  → Searching YouTube for Topic {topic_item.topic_number} resource: '{topic_item.topic}'...[/dim]")
         resource = await select_topic_resource(
             topic=topic_item.topic,
             requirement=requirement,

@@ -32,7 +32,7 @@ export const Landing: React.FC = () => {
               <Terminal className="h-4 w-4 text-white" />
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="font-mono text-sm font-extrabold text-white tracking-wider">AETHER</span>
+              <span className="font-mono text-sm font-extrabold text-white tracking-wider">PATHY</span>
               <span className="text-[10px] font-mono tracking-widest text-[#a1a1aa] uppercase">ROADMAP AI</span>
             </div>
           </Link>
@@ -75,7 +75,7 @@ export const Landing: React.FC = () => {
 
         <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <Badge className="bg-[#3c1908]/80 text-[#ffb4a2] border-[#d43d17]/40 font-mono text-xs px-3 py-1 rounded-full uppercase tracking-widest">
-            ⚡ AETHER AGENTIC PIPELINE V2.4
+            ⚡ PATHY AGENTIC PIPELINE V2.4
           </Badge>
 
           <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-white font-sans leading-[1.05]">
@@ -160,7 +160,7 @@ export const Landing: React.FC = () => {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="text-center space-y-3">
             <Badge className="bg-[#3c1908] text-[#ffb4a2] border-[#d43d17]/40 font-mono text-xs rounded-full uppercase tracking-widest">FLOW</Badge>
-            <h2 className="text-3xl font-extrabold text-white">How Aether Generates Your Pathway</h2>
+            <h2 className="text-3xl font-extrabold text-white">How Pathy Generates Your Pathway</h2>
             <p className="text-[#a1a1aa] max-w-xl mx-auto text-sm">5 automated steps powered by multi-agent research.</p>
           </div>
 
@@ -246,7 +246,7 @@ export const Landing: React.FC = () => {
         <div className="mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Terminal className="h-4 w-4 text-[#d43d17]" />
-            <span className="font-bold text-white">AETHER PIPELINE</span>
+            <span className="font-bold text-white">PATHY PIPELINE</span>
             <span>— Pathy Roadmap AI</span>
           </div>
           <div>© {new Date().getFullYear()} Pathy AI. All rights reserved.</div>

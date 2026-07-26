@@ -104,7 +104,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ onNavigateMobile }) => {
           {!isCollapsed && (
             <div className="flex flex-col leading-tight">
               <span className="font-mono text-sm font-extrabold text-foreground tracking-wider">
-                AETHER
+                PATHY
               </span>
               <span className="text-[10px] font-mono tracking-widest text-muted-foreground uppercase flex items-center gap-1">
                 ROADMAP AI{" "}
