@@ -43,13 +43,18 @@ export async function validateLlmCredentials(
     return apiRes;
   }
 
-  // Fallback to length check
+  // If backend is reachable but validation failed, return the error
+  if (!apiRes.message.includes("Failed to reach backend server")) {
+    return apiRes;
+  }
+
+  // Fallback to length check ONLY if backend is unreachable
   await new Promise((res) => setTimeout(res, 600));
   if (apiKey && apiKey.trim().length >= 8) {
     return { success: true, message: "LLM credentials validated & saved locally!" };
   }
   return {
     success: false,
-    message: apiRes.message || "Invalid API key length. Key must be at least 8 characters.",
+    message: "Invalid API key length. Key must be at least 8 characters.",
   };
 }

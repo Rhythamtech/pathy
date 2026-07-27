@@ -23,14 +23,14 @@ export function signin(email: string, name?: string, password?: string): UserSes
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 
   // Async call backend auth endpoint silently
-  apiSignin(email, password).catch(() => {});
+  apiSignin(email, password || "password123").catch(() => {});
 
   return session;
 }
 
 export function signup(name: string, email: string, password?: string): UserSession {
   const session = signin(email, name, password);
-  apiSignup(name, email, password).catch(() => {});
+  apiSignup(name, email, password || "password123").catch(() => {});
   return session;
 }
 

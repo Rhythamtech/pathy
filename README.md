@@ -1,6 +1,26 @@
 # Pathy-RoadMap-AI
 
-A CLI tool that builds hyper-personalized, evidence-backed learning roadmaps. Give it a topic, and it will dynamically source real YouTube creators, find their actual course offerings, validate reviews from public forums, rank options using a weighted rubric, and construct a topic-by-topic roadmap complete with curated YouTube tutorials.
+A CLI tool and full-stack web application that builds hyper-personalized, evidence-backed learning roadmaps. Give it a topic, and it will dynamically source real YouTube creators, find their actual course offerings, validate reviews from public forums, rank options using a weighted rubric, and construct a topic-by-topic roadmap complete with curated YouTube tutorials.
+
+---
+
+## 📸 Screenshots
+
+| Landing | Dashboard |
+| --- | --- |
+| ![Landing Page](img/landing.png) | ![Dashboard](img/dashboard.png) |
+
+| Generate Roadmap | Roadmap Space |
+| --- | --- |
+| ![Generate Roadmap](img/generate-roadmap.png) | ![Roadmap Space](img/roadmap-space.png) |
+
+| Settings | API Popup |
+| --- | --- |
+| ![Settings](img/settings.png) | ![API Popup](img/pop-up.png) |
+
+| Sign In | Sign Up |
+| --- | --- |
+| ![Sign In](img/signin.png) | ![Sign Up](img/signup.png) |
 
 ---
 

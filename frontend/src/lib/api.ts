@@ -12,50 +12,52 @@ export async function checkBackendHealth(): Promise<boolean> {
   }
 }
 
-export async function apiSignin(email: string, password?: string): Promise<UserSession | null> {
-  try {
-    const res = await fetch(`${API_URL}/api/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password: password || "password123" }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data.access_token) {
-      localStorage.setItem("pathy_token", data.access_token);
-    }
-    return {
-      id: String(data.user.id),
-      email: data.user.email,
-      name: data.user.full_name || email.split("@")[0],
-      avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(email)}`,
-    };
-  } catch {
-    return null;
+export async function apiSignin(email: string, password: string): Promise<UserSession> {
+  const res = await fetch(`${API_URL}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = typeof data.detail === "string" ? data.detail : "Invalid email or password";
+    throw new Error(detail);
   }
+  if (data.access_token) {
+    localStorage.setItem("pathy_token", data.access_token);
+  }
+  const session: UserSession = {
+    id: String(data.user.id),
+    email: data.user.email,
+    name: data.user.full_name || email.split("@")[0],
+    avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(email)}`,
+  };
+  localStorage.setItem("pathy_user_session", JSON.stringify(session));
+  return session;
 }
 
-export async function apiSignup(name: string, email: string, password?: string): Promise<UserSession | null> {
-  try {
-    const res = await fetch(`${API_URL}/api/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password: password || "password123", full_name: name }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data.access_token) {
-      localStorage.setItem("pathy_token", data.access_token);
-    }
-    return {
-      id: String(data.user.id),
-      email: data.user.email,
-      name: data.user.full_name || name,
-      avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(email)}`,
-    };
-  } catch {
-    return null;
+export async function apiSignup(name: string, email: string, password: string): Promise<UserSession> {
+  const res = await fetch(`${API_URL}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, full_name: name }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = typeof data.detail === "string" ? data.detail : "Registration failed";
+    throw new Error(detail);
   }
+  if (data.access_token) {
+    localStorage.setItem("pathy_token", data.access_token);
+  }
+  const session: UserSession = {
+    id: String(data.user.id),
+    email: data.user.email,
+    name: data.user.full_name || name,
+    avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(email)}`,
+  };
+  localStorage.setItem("pathy_user_session", JSON.stringify(session));
+  return session;
 }
 
 export async function ensureAuthToken(): Promise<string | null> {
@@ -167,5 +169,47 @@ export async function apiGenerateStream(
     try {
       onEvent(JSON.parse(buffer));
     } catch {}
+  }
+}
+
+export async function apiGetSavedRoadmaps(): Promise<any[]> {
+  const token = await ensureAuthToken();
+  if (!token) return [];
+  try {
+    const res = await fetch(`${API_URL}/api/roadmaps`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return [];
+    return await res.json();
+  } catch {
+    return [];
+  }
+}
+
+export async function apiGetSavedRoadmapById(id: string | number): Promise<any | null> {
+  const token = await ensureAuthToken();
+  if (!token) return null;
+  try {
+    const res = await fetch(`${API_URL}/api/roadmaps/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function apiDeleteSavedRoadmap(id: string | number): Promise<boolean> {
+  const token = await ensureAuthToken();
+  if (!token) return false;
+  try {
+    const res = await fetch(`${API_URL}/api/roadmaps/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.ok;
+  } catch {
+    return false;
   }
 }

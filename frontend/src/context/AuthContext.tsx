@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import type { UserSession } from "../types";
-import { getSession, signin as mockSignin, signup as mockSignup, signout as mockSignout } from "../lib/mock/auth";
+import { apiSignin, apiSignup } from "../lib/api";
+import { getSession, signout as mockSignout } from "../lib/mock/auth";
 
 interface AuthContextType {
   user: UserSession | null;
   isLoading: boolean;
-  signin: (email: string, name?: string) => UserSession;
-  signup: (name: string, email: string) => UserSession;
+  signin: (email: string, password: string) => Promise<UserSession>;
+  signup: (name: string, email: string, password: string) => Promise<UserSession>;
   signout: () => void;
 }
 
@@ -22,14 +23,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
   }, []);
 
-  const signin = (email: string, name?: string) => {
-    const session = mockSignin(email, name);
+  const signin = async (email: string, password: string) => {
+    const session = await apiSignin(email, password);
     setUser(session);
     return session;
   };
 
-  const signup = (name: string, email: string) => {
-    const session = mockSignup(name, email);
+  const signup = async (name: string, email: string, password: string) => {
+    const session = await apiSignup(name, email, password);
     setUser(session);
     return session;
   };

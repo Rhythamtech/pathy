@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiGetSavedRoadmaps } from "../lib/api";
 import { getSavedRoadmapsList, seedDemoRoadmaps } from "../lib/mock/roadmaps";
 import { PageHeader } from "../components/PageHeader";
 import { RoadmapsList } from "../components/RoadmapsList";
@@ -9,11 +10,24 @@ import { toast } from "sonner";
 
 export const Roadmaps: React.FC = () => {
   const navigate = useNavigate();
-  const [roadmaps, setRoadmaps] = useState(() => getSavedRoadmapsList());
+  const [roadmaps, setRoadmaps] = useState<any[]>([]);
 
-  const refreshRoadmaps = () => {
-    setRoadmaps(getSavedRoadmapsList());
+  const refreshRoadmaps = async () => {
+    try {
+      const data = await apiGetSavedRoadmaps();
+      if (data && data.length > 0) {
+        setRoadmaps(data);
+      } else {
+        setRoadmaps(getSavedRoadmapsList());
+      }
+    } catch {
+      setRoadmaps(getSavedRoadmapsList());
+    }
   };
+
+  useEffect(() => {
+    refreshRoadmaps();
+  }, []);
 
   const handleSeedDemo = () => {
     seedDemoRoadmaps();
@@ -24,9 +38,9 @@ export const Roadmaps: React.FC = () => {
   return (
     <div className="space-y-6 font-sans">
       <PageHeader
-        title="My Saved Roadmaps"
-        subtitle="Manage and view your generated AI learning pathways. Access full course syllabi, community review evidence, and topic resources anytime."
-        badgeText="Library"
+        title="My Private Saved Roadmaps"
+        subtitle="Manage and view your generated AI learning pathways saved in your private database space. Access full course syllabi, community review evidence, and topic resources anytime."
+        badgeText="Private Library"
       >
         <div className="flex items-center gap-2">
           <Button

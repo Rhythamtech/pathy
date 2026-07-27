@@ -15,8 +15,8 @@ const signupSchema = z
   .object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.string().email("Please enter a valid email address"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
-    confirmPassword: z.string().min(6, "Confirm password is required"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string().min(8, "Confirm password is required"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
@@ -41,12 +41,11 @@ export const Signup: React.FC = () => {
   const onSubmit = async (data: SignupForm) => {
     setIsLoading(true);
     try {
-      await new Promise((res) => setTimeout(res, 500));
-      signup(data.name, data.email);
+      await signup(data.name, data.email, data.password);
       toast.success("Account created successfully! Welcome to Pathy AI.");
       navigate("/app/generate");
-    } catch {
-      toast.error("Failed to create account. Please try again.");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to create account. Please try again.");
     } finally {
       setIsLoading(false);
     }

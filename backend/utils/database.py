@@ -1,8 +1,8 @@
 import os
 import logging
+from datetime import datetime, timezone
 from typing import Generator
 from sqlmodel import SQLModel, create_engine, Session, Field
-from pydantic import EmailStr
 
 # User SQLModel Table
 class User(SQLModel, table=True):
@@ -10,6 +10,17 @@ class User(SQLModel, table=True):
     email: str = Field(unique=True, index=True)
     hashed_password: str
     full_name: str | None = None
+
+# SavedRoadmap SQLModel Table for user private roadmap storage
+class SavedRoadmap(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    title: str
+    topic: str
+    target_outcome: str | None = None
+    markdown_content: str
+    json_data: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 # Database Connection Setup
 DATABASE_URL = os.getenv("DATABASE_URL", "")

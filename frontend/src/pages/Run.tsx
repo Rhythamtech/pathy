@@ -15,11 +15,13 @@ import { Terminal, AlertTriangle, Sparkles, ArrowRight } from "lucide-react";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import { playTingSound } from "../lib/sound";
+import { ApiCredentialsModal } from "../components/ApiCredentialsModal";
 
 export const Run: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [run, setRun] = useState<RunRecord | null>(null);
+  const [showCredentialsModal, setShowCredentialsModal] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -32,6 +34,11 @@ export const Run: React.FC = () => {
         playedCompletion = true;
         confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
         playTingSound();
+      } else if (updatedRun.status === "failed") {
+        const err = updatedRun.error?.toLowerCase() || "";
+        if (err.includes("connection error") || err.includes("api") || err.includes("credentials")) {
+          setShowCredentialsModal(true);
+        }
       }
     });
 
@@ -40,6 +47,11 @@ export const Run: React.FC = () => {
       setRun({ ...initial });
       if (initial.status === "completed") {
         playedCompletion = true;
+      } else if (initial.status === "failed") {
+        const err = initial.error?.toLowerCase() || "";
+        if (err.includes("connection error") || err.includes("api") || err.includes("credentials")) {
+          setShowCredentialsModal(true);
+        }
       }
     }
 
@@ -83,9 +95,23 @@ export const Run: React.FC = () => {
             <AlertTriangle className="h-4 w-4" />
             <span>Pipeline Failed: {run.error || "Unexpected failure during step processing"}</span>
           </div>
-          <p className="text-muted-foreground">
-            Note: If topic was set to "fail", this is a simulated error path testing system resilience.
-          </p>
+          <div className="text-muted-foreground">
+            {run.error?.toLowerCase().includes("connection error") || run.error?.toLowerCase().includes("api") || run.error?.toLowerCase().includes("credentials") ? (
+              <div className="flex items-center gap-3 mt-3">
+                <span>Your API credentials might be invalid or unreachable.</span>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setShowCredentialsModal(true)}
+                  className="h-8 text-xs font-bold"
+                >
+                  Update Credentials
+                </Button>
+              </div>
+            ) : (
+              <p>Note: If topic was set to "fail", this is a simulated error path testing system resilience.</p>
+            )}
+          </div>
         </Card>
       )}
 
@@ -151,6 +177,16 @@ export const Run: React.FC = () => {
           </Card>
         </div>
       </div>
+
+      {showCredentialsModal && (
+        <ApiCredentialsModal 
+          onClose={() => setShowCredentialsModal(false)}
+          onSuccess={() => {
+            setShowCredentialsModal(false);
+            handleRetry();
+          }}
+        />
+      )}
     </div>
   );
 };

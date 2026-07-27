@@ -34,12 +34,11 @@ export const Signin: React.FC = () => {
   const onSubmit = async (data: SigninForm) => {
     setIsLoading(true);
     try {
-      await new Promise((res) => setTimeout(res, 500));
-      signin(data.email, undefined);
+      await signin(data.email, data.password);
       toast.success("Welcome back! Signed in successfully.");
       navigate("/app/generate");
-    } catch {
-      toast.error("Failed to sign in. Please try again.");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to sign in. Please check your credentials.");
     } finally {
       setIsLoading(false);
     }

@@ -7,10 +7,11 @@ import { PageHeader } from "../components/PageHeader";
 import { RequirementForm } from "../components/RequirementForm";
 import { RequirementSummaryCard } from "../components/RequirementSummaryCard";
 import { toast } from "sonner";
+import { ApiCredentialsModal } from "../components/ApiCredentialsModal";
 
 export const Generate: React.FC = () => {
   const navigate = useNavigate();
-  const settings = getSettings();
+  const [settings] = useState(() => getSettings());
 
   const initialRequirement: UserRequirement = {
     topic: "",
@@ -21,12 +22,30 @@ export const Generate: React.FC = () => {
 
   const [liveRequirement, setLiveRequirement] = useState<UserRequirement>(initialRequirement);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingData, setPendingData] = useState<UserRequirement | null>(null);
+
+  const [showModal, setShowModal] = useState(false);
 
   const handleValuesChange = useCallback((data: UserRequirement) => {
     setLiveRequirement(data);
   }, []);
 
   const handleSubmit = (data: UserRequirement) => {
+    // Check if credentials are valid
+    const currentSettings = getSettings();
+    const isMockKey = currentSettings.llm.api_key === "sk-pathy-mock-key-8888";
+    const isEmptyKey = !currentSettings.llm.api_key || currentSettings.llm.api_key.trim() === "";
+    
+    if (!currentSettings.llm.validated || isMockKey || isEmptyKey) {
+      setPendingData(data);
+      setShowModal(true);
+      return;
+    }
+
+    startPipeline(data);
+  };
+
+  const startPipeline = (data: UserRequirement) => {
     setIsSubmitting(true);
     try {
       const runId = startRun(data);
@@ -39,8 +58,10 @@ export const Generate: React.FC = () => {
     }
   };
 
+
+
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-6 font-sans relative">
       <PageHeader
         title="Define Learning Pathway Goal"
         subtitle="Provide your target topic and skill level. The Pathy AI pipeline will research YouTube creators, aggregate Reddit reviews, and rank top courses."
@@ -61,6 +82,22 @@ export const Generate: React.FC = () => {
           <RequirementSummaryCard requirement={liveRequirement} />
         </div>
       </div>
+
+      {showModal && (
+        <ApiCredentialsModal
+          onClose={() => {
+            setShowModal(false);
+            setPendingData(null);
+          }}
+          onSuccess={() => {
+            setShowModal(false);
+            if (pendingData) {
+              startPipeline(pendingData);
+              setPendingData(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

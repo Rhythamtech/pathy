@@ -8,7 +8,7 @@ from typing import Any, AsyncGenerator, Union, Optional, Dict
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from agno.agent import Agent
 from agno.os import AgentOS
@@ -24,7 +24,7 @@ from utils.console import save_markdown
 from utils.logging import setup_logging
 from utils.models import UserRequirement
 from utils.settings import settings
-from utils.database import init_db, get_session, User
+from utils.database import init_db, get_session, User, SavedRoadmap
 from utils.auth import hash_password, verify_password, create_access_token, get_current_user, get_optional_current_user
 from sqlmodel import Session, select
 from fastapi import Depends
@@ -55,9 +55,29 @@ class UserRegister(BaseModel):
     password: str
     full_name: Optional[str] = None
 
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        v = v.strip().lower()
+        if "@" not in v or "." not in v:
+            raise ValueError("Invalid email address format")
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("Password must be at least 8 characters long")
+        return v
+
 class UserLogin(BaseModel):
     email: str
     password: str
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        return v.strip().lower()
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -104,6 +124,112 @@ async def login(payload: UserLogin, session: Session = Depends(get_session)):
 @app.get("/api/auth/me")
 async def get_me(current_user: User = Depends(get_current_user)):
     return {"id": current_user.id, "email": current_user.email, "full_name": current_user.full_name}
+
+class SaveRoadmapPayload(BaseModel):
+    title: str
+    topic: str
+    target_outcome: Optional[str] = None
+    markdown_content: str
+    json_data: Optional[Dict[str, Any]] = None
+
+@app.post("/api/roadmaps")
+async def save_user_roadmap(
+    payload: SaveRoadmapPayload,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Save a roadmap to the current user's private database space."""
+    json_str = json.dumps(payload.json_data) if payload.json_data else "{}"
+    roadmap_obj = SavedRoadmap(
+        user_id=current_user.id,
+        title=payload.title,
+        topic=payload.topic,
+        target_outcome=payload.target_outcome,
+        markdown_content=payload.markdown_content,
+        json_data=json_str
+    )
+    session.add(roadmap_obj)
+    session.commit()
+    session.refresh(roadmap_obj)
+    return {
+        "status": "success",
+        "message": "Roadmap saved to your private space",
+        "roadmap": {
+            "id": roadmap_obj.id,
+            "title": roadmap_obj.title,
+            "topic": roadmap_obj.topic,
+            "target_outcome": roadmap_obj.target_outcome,
+            "created_at": roadmap_obj.created_at.isoformat()
+        }
+    }
+
+@app.get("/api/roadmaps")
+async def list_user_roadmaps(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """List all saved roadmaps for the authenticated user."""
+    statement = select(SavedRoadmap).where(SavedRoadmap.user_id == current_user.id).order_by(SavedRoadmap.created_at.desc())
+    roadmaps = session.exec(statement).all()
+    return [
+        {
+            "id": r.id,
+            "title": r.title,
+            "topic": r.topic,
+            "target_outcome": r.target_outcome,
+            "created_at": r.created_at.isoformat()
+        }
+        for r in roadmaps
+    ]
+
+@app.get("/api/roadmaps/{roadmap_id}")
+async def get_user_roadmap(
+    roadmap_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Get full details of a specific saved roadmap for the authenticated user."""
+    statement = select(SavedRoadmap).where(
+        SavedRoadmap.id == roadmap_id,
+        SavedRoadmap.user_id == current_user.id
+    )
+    roadmap_obj = session.exec(statement).first()
+    if not roadmap_obj:
+        raise HTTPException(status_code=404, detail="Roadmap not found in your private space")
+    
+    try:
+        parsed_json = json.loads(roadmap_obj.json_data)
+    except Exception:
+        parsed_json = {}
+
+    return {
+        "id": roadmap_obj.id,
+        "title": roadmap_obj.title,
+        "topic": roadmap_obj.topic,
+        "target_outcome": roadmap_obj.target_outcome,
+        "markdown": roadmap_obj.markdown_content,
+        "json_data": parsed_json,
+        "created_at": roadmap_obj.created_at.isoformat()
+    }
+
+@app.delete("/api/roadmaps/{roadmap_id}")
+async def delete_user_roadmap(
+    roadmap_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session)
+):
+    """Delete a roadmap from the user's private database space."""
+    statement = select(SavedRoadmap).where(
+        SavedRoadmap.id == roadmap_id,
+        SavedRoadmap.user_id == current_user.id
+    )
+    roadmap_obj = session.exec(statement).first()
+    if not roadmap_obj:
+        raise HTTPException(status_code=404, detail="Roadmap not found in your private space")
+    
+    session.delete(roadmap_obj)
+    session.commit()
+    return {"status": "success", "message": "Roadmap deleted from your private space"}
 
 
 
@@ -276,12 +402,31 @@ async def generate_roadmap_api(
             json_path = markdown_path.with_suffix(".json")
             json_path.write_text(json.dumps(roadmap.model_dump(), indent=2), encoding="utf-8")
 
+            saved_id = None
+            if current_user and current_user.id:
+                try:
+                    db_session = next(get_session())
+                    saved_obj = SavedRoadmap(
+                        user_id=current_user.id,
+                        title=f"{requirement.topic} Learning Roadmap",
+                        topic=requirement.topic,
+                        target_outcome=requirement.target_outcome,
+                        markdown_content=markdown,
+                        json_data=json.dumps(roadmap.model_dump())
+                    )
+                    db_session.add(saved_obj)
+                    db_session.commit()
+                    saved_id = saved_obj.id
+                except Exception as exc:
+                    logging.error("Failed to auto-save roadmap to user database: %s", exc)
+
             yield json.dumps({
                 "status": "success",
                 "markdown": markdown,
                 "roadmap": roadmap.model_dump(),
                 "markdown_path": str(markdown_path),
                 "json_path": str(json_path),
+                "saved_id": saved_id,
             }) + "\n"
         except Exception as e:
             logging.error(f"Error generating roadmap: {e}")
