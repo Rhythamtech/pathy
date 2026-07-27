@@ -6,11 +6,28 @@ services:
     image: pathy:latest
     container_name: pathy
     ports:
-      - "7777:7777"
+      - "${PORT:-7777}:7777"
+      - "3000:7777"
     env_file:
-      - backend/.env
+      - path: .env
+        required: false
+      - path: backend/.env
+        required: false
     environment:
       - HOST=0.0.0.0
       - PORT=7777
       - DEBUG=false
+    volumes:
+      - pathy_output:/app/backend/output
+      - pathy_logs:/app/backend/logs
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:7777/status || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  pathy_output:
+  pathy_logs:

@@ -23,3 +23,7 @@ sessions.db
 # Application Outputs / Logs
 output/
 logs/
+
+# Design Stitch Files
+stitch_pathy_roadmap_ai/
+

@@ -527,15 +527,27 @@ if _static_dir.is_dir():
 
     app.mount("/assets", StaticFiles(directory=str(_static_dir / "assets")), name="assets")
 
-    @app.get("/{full_path:path}", include_in_schema=False)
-    async def serve_spa(full_path: str):
-        """Catch-all: return index.html so React Router handles client-side routes."""
-        return FileResponse(str(_static_dir / "index.html"))
+    @app.middleware("http")
+    async def spa_middleware(request, call_next):
+        path = request.url.path
+        if path == "/" or (
+            not path.startswith("/api")
+            and not path.startswith("/status")
+            and not path.startswith("/assets")
+            and not path.startswith("/ag/")
+            and not path.startswith("/docs")
+            and not path.startswith("/openapi.json")
+        ):
+            file_path = _static_dir / path.lstrip("/")
+            if path != "/" and file_path.is_file():
+                return FileResponse(str(file_path))
+            return FileResponse(str(_static_dir / "index.html"))
+        return await call_next(request)
 
 if __name__ == "__main__":
-    # Start AgentOS server
-    host = _os.getenv("HOST", "localhost")
+    import uvicorn
+    host = _os.getenv("HOST", "0.0.0.0")
     port = int(_os.getenv("PORT", "7777"))
-    debug = _os.getenv("DEBUG", "true").lower() in ("true", "1")
-    agent_os.serve(app="server:app", host=host, port=port, reload=debug)
+    uvicorn.run(app, host=host, port=port)
+
 

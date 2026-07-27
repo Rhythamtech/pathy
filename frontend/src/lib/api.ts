@@ -1,7 +1,7 @@
 import type { UserRequirement, UserSession } from "../types";
 import { getSettings } from "./mock/settings";
 
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:7777";
+export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:7777";
 
 export async function checkBackendHealth(): Promise<boolean> {
   try {

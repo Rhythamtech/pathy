@@ -86,8 +86,17 @@ This serves:
 
 ### Running via Docker (Production)
 ```bash
-./start.sh docker
+./prod.sh
+# or
+docker compose up --build -d
 ```
+
+### Deploying on Dokploy
+1. **Create Application in Dokploy**: Select **Docker** or **Docker Compose** as Provider.
+2. **Connect Repository**: Point to your Git repo branch (`main` / `dev`).
+3. **Environment Variables**: Add keys from `.env.example`:
+   - `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL_NAME`, `TINYFISH_API_KEY`
+4. **Port & Deploy**: Set application container port to `7777` (or `3000`) and click **Deploy**.
 
 ### Run Tests
 ```bash
